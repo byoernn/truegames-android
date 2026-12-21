@@ -1,5 +1,7 @@
 # Open-Source-Lizenzen
 
+TrueGames selbst ist freie Software unter der **GNU General Public License 3.0**. Den Quellcode findest du unter github.com/byoernn/truegames-android.
+
 TrueGames nutzt diese Open-Source-Bibliotheken. Vielen Dank an alle, die daran mitarbeiten.
 
 ## Apache License 2.0

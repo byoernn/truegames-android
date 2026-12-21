@@ -123,3 +123,8 @@ Katalog-URL und öffentlicher Katalog-Schlüssel stehen in `gradle.properties` i
 | `truegames.reportEmail` | Adresse für „Melden“ im Player |
 | `truegames.playGamesAppId` | schaltet Google Play Spiele ein (leer = aus) |
 | `truegames.playGamesAchievements` | `tg_first_play=CgkI…,tg_games_5=CgkI…,…` aus der Play Console |
+
+## Lizenz
+
+TrueGames ist freie Software unter der [GNU General Public License 3.0](LICENSE). Die Spiele im Katalog
+haben ihre eigenen Lizenzen; die verwendeten Bibliotheken stehen in der App unter Einstellungen → Open-Source-Lizenzen.
