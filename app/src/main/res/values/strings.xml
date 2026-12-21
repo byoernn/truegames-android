@@ -226,4 +226,7 @@
     <string name="onboarding_p3">Füge eigene Web-Spiele und installierte Apps hinzu – alles an einem Ort.</string>
     <string name="onboarding_private">Ein privates Projekt ohne Gewinnabsicht. Kein Konto, kein Tracking.</string>
     <string name="onboarding_start">Los geht’s</string>
+    <string name="close">Schließen</string>
+    <string name="gallery_open">Vollbild öffnen</string>
+    <string name="gallery_position">Bild %1$d von %2$d</string>
 </resources>

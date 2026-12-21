@@ -225,4 +225,7 @@
     <string name="onboarding_p3">Add your own web games and installed apps – all in one place.</string>
     <string name="onboarding_private">A private project without profit. No account, no tracking.</string>
     <string name="onboarding_start">Let’s go</string>
+    <string name="close">Close</string>
+    <string name="gallery_open">Open full screen</string>
+    <string name="gallery_position">Image %1$d of %2$d</string>
 </resources>

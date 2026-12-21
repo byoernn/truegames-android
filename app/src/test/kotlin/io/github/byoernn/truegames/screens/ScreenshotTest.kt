@@ -13,6 +13,16 @@ import io.github.byoernn.truegames.data.config.RemoteConfig
 import io.github.byoernn.truegames.model.DiscoverBuilder
 import io.github.byoernn.truegames.ui.CatalogUi
 import io.github.byoernn.truegames.ui.detail.DetailScreen
+import io.github.byoernn.truegames.ui.detail.GalleryContent
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.assertIsDisplayed
 import io.github.byoernn.truegames.ui.discover.DiscoverScreen
 import io.github.byoernn.truegames.ui.search.SearchScreen
 import io.github.byoernn.truegames.ui.settings.SettingsScreen
@@ -88,6 +98,24 @@ class ScreenshotTest {
     @Test fun discover() = shot("discover") { DiscoverScreen(ui(), {}, {}) }
     @Test fun discoverOffline() = shot("discover-offline") { DiscoverScreen(ui(online = false), {}, {}) }
     @Test fun detail() = shot("detail-querschlaeger") { DetailScreen(ui(), "querschlaeger", {}, {}) }
+    @Test fun gallery() {
+        val u = ui()
+        shot("gallery-polimetris") { GalleryContent(u.entry("polimetris")!!.screenshots.map { u.state.imageUrl(it) }, "Polimetris", 0, {}) }
+    }
+
+    @Test fun tapScreenshotOpensGalleryAndSwipes() {
+        compose.setContent { TrueGamesTheme(dark = true) { androidx.compose.material3.Surface { DetailScreen(ui(), "polimetris", {}, {}) } } }
+        val first = hasContentDescription("Bildschirmfoto 1 von Polimetris")
+        compose.onAllNodes(hasScrollAction())[0].performScrollToNode(first)
+        compose.onNode(first).performClick()
+        compose.onNodeWithText("1 / 3").assertIsDisplayed()
+        compose.onAllNodes(first).onLast().performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithText("2 / 3").assertIsDisplayed()
+        compose.onNode(hasContentDescription("Schließen")).performClick()
+        compose.waitForIdle()
+        check(compose.onAllNodes(hasContentDescription("Bild 2 von 3")).fetchSemanticsNodes().isEmpty())
+    }
     @Test fun search() = shot("search") { SearchScreen(ui(), emptyList(), { null }, {}, {}, {}) }
 
     private fun icon(id: String) = ui().state.catalog.entries.first { it.id == id }.icon

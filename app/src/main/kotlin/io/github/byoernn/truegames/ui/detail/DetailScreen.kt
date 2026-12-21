@@ -102,6 +102,10 @@ private fun DetailContent(entry: CatalogEntry, ui: CatalogUi, onPlay: (CatalogEn
     val lang = ui.lang
     val title = entry.title.get(lang)
     var showSealInfo by remember { mutableStateOf(false) }
+    var galleryIndex by remember { mutableStateOf<Int?>(null) }
+    galleryIndex?.let { start ->
+        ScreenshotGallery(entry.screenshots.map { ui.state.imageUrl(it) }, title, start) { galleryIndex = null }
+    }
     var installed by remember { mutableStateOf(false) }
     LifecycleResumeEffect(entry.android?.packageName) {
         installed = entry.android?.packageName?.let { isInstalled(context, it) } == true
@@ -168,7 +172,8 @@ private fun DetailContent(entry: CatalogEntry, ui: CatalogUi, onPlay: (CatalogEn
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     itemsIndexed(entry.screenshots) { i, s ->
                         AsyncImage(ui.state.imageUrl(s), stringResource(R.string.screenshot_desc, i + 1, title), contentScale = ContentScale.Fit,
-                            modifier = Modifier.height(260.dp).clip(RoundedCornerShape(10.dp)))
+                            modifier = Modifier.height(260.dp).clip(RoundedCornerShape(10.dp))
+                                .clickable(role = Role.Image, onClickLabel = stringResource(R.string.gallery_open)) { galleryIndex = i })
                     }
                 }
             }
