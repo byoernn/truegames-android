@@ -174,7 +174,8 @@ dependencies {
     ksp(libs.hilt.androidx.compiler)
     implementation(libs.work.runtime)
     implementation(libs.okhttp)
-    implementation(libs.play.games.v2)
+    // Play Games only in the Play build; the GitHub build stays free of Google's proprietary SDK.
+    "playImplementation"(libs.play.games.v2)
     implementation(libs.coil.compose)
     implementation(libs.coil.okhttp)
     implementation(libs.browser)

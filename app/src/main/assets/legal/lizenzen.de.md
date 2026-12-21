@@ -14,6 +14,6 @@ TrueGames nutzt diese Open-Source-Bibliotheken. Vielen Dank an alle, die daran m
 - Material Components for Compose – Google
 
 ## Google Play Services
-- Play Games Services v2 – Google (Android Software Development Kit License)
+- Play Games Services v2 – Google (Android Software Development Kit License), nur in der Version aus dem Play Store
 
 Den vollständigen Lizenztext der Apache License 2.0 findest du unter apache.org/licenses/LICENSE-2.0.
