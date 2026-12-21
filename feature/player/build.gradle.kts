@@ -4,6 +4,7 @@ plugins {
 }
 
 android {
+    testOptions { unitTests.isIncludeAndroidResources = true }
     namespace = "io.github.byoernn.truegames.player"
     compileSdk = 37
     compileSdkMinor = 2
@@ -26,4 +27,7 @@ dependencies {
     implementation(libs.compose.material3)
     testImplementation(libs.junit)
     testImplementation(libs.truth)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

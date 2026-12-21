@@ -1,5 +1,8 @@
 package io.github.byoernn.truegames.player
 
+import android.view.View
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +62,8 @@ fun PlayerScreen(
     canReport: Boolean,
     pendingExternal: String?,
     reportOpen: Boolean,
-    game: @Composable () -> Unit,
+    /** The game's view host; always fills the screen so the page never sees a 0×0 window. */
+    game: View,
     onHandle: () -> Unit,
     onResume: () -> Unit,
     onReload: () -> Unit,
@@ -76,7 +80,7 @@ fun PlayerScreen(
 ) {
     MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF3DDC97), onPrimary = Color(0xFF00210F))) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            game()
+            AndroidView(factory = { game }, modifier = Modifier.fillMaxSize().testTag(GAME_TAG))
             when (phase) {
                 Phase.LOADING -> Loading(title, slowLoad, onCancelLoad)
                 Phase.LOAD_ERROR -> Problem(stringResource(R.string.player_load_error), stringResource(R.string.player_retry), onRetry,
@@ -198,3 +202,5 @@ private fun ReportDialog(onSend: (String) -> Unit, onDismiss: () -> Unit) {
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.player_cancel)) } },
     )
 }
+
+internal const val GAME_TAG = "player-game"

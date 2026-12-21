@@ -34,7 +34,6 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -100,7 +99,7 @@ class PlayerActivity : ComponentActivity() {
                 canReport = request.reportEmail.isNotBlank(),
                 pendingExternal = pendingExternal,
                 reportOpen = reportOpen,
-                game = { AndroidView(factory = { fullscreenHost }) },
+                game = fullscreenHost,
                 onHandle = { openMenu() },
                 onResume = { resumeFromMenu() },
                 onReload = { reload() },
@@ -252,13 +251,26 @@ class PlayerActivity : ComponentActivity() {
         // Start loading only once the WebView has its real size: games that size their canvas once at
         // start-up would otherwise see a 0×0 window.
         if (wv.width > 0 && wv.height > 0) startLoading(wv)
-        else wv.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
-            override fun onLayoutChange(v: View, left: Int, top: Int, right: Int, bottom: Int, oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int) {
-                if (v.width == 0 || v.height == 0) return
-                v.removeOnLayoutChangeListener(this)
-                if (webView === v) startLoading(v as WebView)
+        else {
+            var started = false
+            val listener = object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(v: View, left: Int, top: Int, right: Int, bottom: Int, oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int) {
+                    if (v.width == 0 || v.height == 0 || started) return
+                    started = true
+                    v.removeOnLayoutChangeListener(this)
+                    if (webView === v) startLoading(v as WebView)
+                }
             }
-        })
+            wv.addOnLayoutChangeListener(listener)
+            // Never hang in LOADING if the view does not get a size for some reason.
+            fullscreenHost.postDelayed({
+                if (started || webView !== wv) return@postDelayed
+                started = true
+                wv.removeOnLayoutChangeListener(listener)
+                diag.line("page", "WebView hat nach ${LAYOUT_WAIT_MS} ms noch keine Größe – lade trotzdem")
+                startLoading(wv)
+            }, LAYOUT_WAIT_MS)
+        }
         fullscreenHost.postDelayed({
             if (machine.phase == PlayerStateMachine.Phase.LOADING && SystemClock.elapsedRealtime() - loadStartedAt >= SLOW_MS) slowLoad = true
         }, SLOW_MS)
@@ -476,6 +488,7 @@ class PlayerActivity : ComponentActivity() {
     +' sprache='+navigator.language+' ua="'+navigator.userAgent+'"';
 }catch(e){return 'Probe-Fehler: '+e;}})()"""
         private const val SLOW_MS = 10_000L
+        private const val LAYOUT_WAIT_MS = 2_000L
         private const val MAX_PROGRESS_BYTES = 64 * 1024
         private const val READ_PROGRESS_JS = "(function(){try{return localStorage.getItem('truegames.progress');}catch(e){return null;}})()"
         private const val PAUSE_MEDIA_JS =

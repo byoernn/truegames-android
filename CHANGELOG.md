@@ -3,6 +3,9 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.3.1
+- Schwarzer Bildschirm behoben: Das Spielfeld wurde ohne feste Größe eingebettet und blieb 0 Pixel groß. Spiele, die ihre Grafik an die Fenstergröße anpassen (Querschläger, Stack & Siege), hatten dadurch keine Fläche. In 0.3.0 lud deshalb gar kein Spiel mehr. Jetzt füllt das Spielfeld immer den Bildschirm, und spätestens nach 2 Sekunden lädt das Spiel auf jeden Fall.
+
 ## 0.3.0
 - Diagnosemodus (Einstellungen → Diagnose): protokolliert beim Spielen Fehlermeldungen der Seite, fehlgeschlagene Ladevorgänge, WebView-Version und Bildschirmmaße. Das Protokoll lässt sich als .txt speichern oder teilen und bleibt sonst auf dem Gerät.
 - Spiele laden erst, wenn der Player seine endgültige Größe hat. Das soll den schwarzen Bildschirm bei Querschläger und Stack & Siege beheben; falls nicht, hilft das Diagnoseprotokoll.
