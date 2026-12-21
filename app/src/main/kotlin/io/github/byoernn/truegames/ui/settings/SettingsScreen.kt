@@ -5,6 +5,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Switch
 import androidx.compose.ui.Alignment
@@ -43,13 +45,13 @@ fun SettingsScreen(ui: CatalogUi, refreshing: Boolean, onRefresh: suspend () -> 
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Card {
+        Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.settings_promise_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(stringResource(R.string.settings_promise), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Card {
+        Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.settings_catalog), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 val source = stringResource(
@@ -87,7 +89,7 @@ fun DataCard(vm: DataViewModel) {
         uri?.let { vm.export(it, includeApps) }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::import) }
-    Card {
+    Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.settings_data), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(stringResource(R.string.export_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -104,5 +106,38 @@ fun DataCard(vm: DataViewModel) {
             }
             message?.let { m -> Text(stringResource(m.res, *m.args.toTypedArray()), style = MaterialTheme.typography.bodySmall) }
         }
+    }
+}
+
+/** FR-11.4/11.5: language (system per-app setting on Android 13+) and legal documents. */
+@Composable
+fun LegalCard(onOpen: (io.github.byoernn.truegames.ui.legal.LegalDoc) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                SettingsRow(stringResource(R.string.settings_language), stringResource(R.string.settings_language_hint)) {
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,
+                            android.net.Uri.fromParts("package", context.packageName, null)))
+                    }
+                }
+            }
+            io.github.byoernn.truegames.ui.legal.LegalDoc.entries.forEach { doc ->
+                SettingsRow(stringResource(doc.title), null) { onOpen(doc) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(title: String, subtitle: String?, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }

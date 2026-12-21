@@ -55,6 +55,8 @@ data class PlaySession(
     val endReason: String,
     val precision: SessionPrecision,
     val origin: String,
+    /** Device had no network when the session started (tg_offline). */
+    @ColumnInfo(defaultValue = "0") val offline: Boolean = false,
 )
 
 /** Last valid progress file per entry (spec 19.3); only curated entries with truegamesProgress. */
@@ -66,3 +68,15 @@ data class GameProgressRow(
     val total: Int,
     val updatedAt: Long,
 )
+
+/** Unlocked TrueGames app achievements; `sentAt == null` is the queue for Play Games (spec 19.2). */
+@Entity(tableName = "app_achievement")
+data class AppAchievementRow(
+    @PrimaryKey val id: String,
+    val unlockedAt: Long,
+    val sentAt: Long? = null,
+)
+
+/** Small persistent flags, e.g. "a shortcut was created once". */
+@Entity(tableName = "app_flag")
+data class AppFlag(@PrimaryKey val key: String, val value: Long)

@@ -1,0 +1,24 @@
+# Privacy
+
+In short: TrueGames has no account, no analytics, no crash SDK and no ads. Your library stays on your device.
+
+## What stays on your device
+- The app stores your library, play times and game achievements locally only.
+- The list of apps you add never leaves your device and is excluded from Android backup.
+- Games save their own progress. TrueGames only reads the optional progress file of a curated game (key `truegames.progress`) to show achievements.
+
+## Connections the app makes
+- **Catalog:** the app loads the signed catalog and its images from {{CATALOG_HOST}}. The host sees your IP address, as with any web request.
+- **Playing:** starting a game connects to that game's server.
+- **Adding a link:** checking a link fetches the page directly from your device to read its name and image.
+- **Safe Browsing:** the game player uses Google Safe Browsing to detect dangerous pages; Android sends shortened hashes of addresses to Google.
+- **Google Play Games (if enabled):** unlocked TrueGames achievements are sent to Google Play Games when you are signed in there.
+
+## Reports by email
+Reporting a game opens your email app. We see your address and your text and delete reports after 6 months.
+
+## Backup and export
+Android may include the library (without the app list) in your device backup. You save the export under Settings → Data yourself; it contains no saved games and apps only if you choose so.
+
+## Your rights
+You can delete all data by clearing the app data in Android settings or uninstalling the app. Questions: {{CONTACT}}

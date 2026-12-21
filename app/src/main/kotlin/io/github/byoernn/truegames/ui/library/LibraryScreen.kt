@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -86,6 +87,7 @@ data class LibraryActions(
     val addApp: () -> Unit,
     val discover: () -> Unit,
     val openCatalogDetail: (String) -> Unit,
+    val shortcutCreated: () -> Unit = {},
 )
 
 @Composable
@@ -121,7 +123,7 @@ fun LibraryScreen(
 
     val cardActions = CardActions(
         onFavorite = onFavorite,
-        onPin = { e -> scope.launch { if (!Shortcuts.pin(context, e, ui.iconUrl(e))) snackbar.showSnackbar(pinFailed) } },
+        onPin = { e -> scope.launch { if (Shortcuts.pin(context, e, ui.iconUrl(e))) actions.shortcutCreated() else snackbar.showSnackbar(pinFailed) } },
         onEdit = actions.edit,
         onPlayStore = { e ->
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=${e.packageName}".toUri())) }
@@ -163,7 +165,8 @@ fun LibraryScreen(
             return@Scaffold
         }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(160.dp),
+            // Wider cells with large fonts, so nothing gets cut off at 200 % (NFR a11y).
+            columns = GridCells.Adaptive((160 * LocalDensity.current.fontScale.coerceIn(1f, 2f)).dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -295,7 +298,7 @@ fun LibraryCard(e: LibraryEntry, iconUrl: String?, progress: GameProgressRow?, a
                 }
             }
             Text(e.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.alpha(if (dim) 0.6f else 1f))
-            Text(playLine(e), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(playLine(e), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (progress != null && progress.total > 0) {
                 Text(stringResource(R.string.achievements_count, progress.unlocked, progress.total), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }

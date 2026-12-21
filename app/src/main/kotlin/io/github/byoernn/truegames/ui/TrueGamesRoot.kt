@@ -32,6 +32,13 @@ import androidx.navigation.navArgument
 import io.github.byoernn.truegames.R
 import io.github.byoernn.truegames.data.library.LaunchOrigin
 import io.github.byoernn.truegames.data.library.LibraryEntry
+import io.github.byoernn.truegames.data.library.LibraryRepository
+import io.github.byoernn.truegames.library.PlayGames
+import io.github.byoernn.truegames.model.ProgressFile
+import io.github.byoernn.truegames.ui.common.AppAchievementsCard
+import io.github.byoernn.truegames.ui.common.AppAchievementsViewModel
+import androidx.compose.ui.platform.LocalContext
+import java.time.Instant
 import io.github.byoernn.truegames.ui.add.AddAppScreen
 import io.github.byoernn.truegames.ui.add.AddAppViewModel
 import io.github.byoernn.truegames.ui.add.AddLinkScreen
@@ -43,6 +50,9 @@ import io.github.byoernn.truegames.ui.library.LibraryRoute
 import io.github.byoernn.truegames.ui.library.LibraryViewModel
 import io.github.byoernn.truegames.ui.search.SearchScreen
 import io.github.byoernn.truegames.ui.settings.DataCard
+import io.github.byoernn.truegames.ui.settings.LegalCard
+import io.github.byoernn.truegames.ui.legal.LegalDoc
+import io.github.byoernn.truegames.ui.legal.LegalScreen
 import io.github.byoernn.truegames.ui.settings.DataViewModel
 import io.github.byoernn.truegames.ui.settings.SettingsScreen
 
@@ -107,6 +117,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
                     addApp = { nav.navigate("add/app") },
                     discover = { nav.tab(Tab.DISCOVER.route) },
                     openCatalogDetail = openDetail,
+                    shortcutCreated = libraryVm::shortcutCreated,
                 ))
             }
             composable(Tab.SEARCH.route) {
@@ -114,7 +125,14 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
             }
             composable(Tab.SETTINGS.route) {
                 val dataVm: DataViewModel = hiltViewModel()
-                SettingsScreen(ui, refreshing, vm::refreshNow, data = { DataCard(dataVm) })
+                val achVm: AppAchievementsViewModel = hiltViewModel()
+                val achievements by achVm.items.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+                SettingsScreen(ui, refreshing, vm::refreshNow, data = {
+                    AppAchievementsCard(achievements, PlayGames.available(context))
+                    DataCard(dataVm)
+                    LegalCard { doc -> nav.navigate("legal/${doc.name}") }
+                })
             }
             composable("detail/{catalogId}") { entry ->
                 val id = entry.arguments?.getString("catalogId").orEmpty()
@@ -123,6 +141,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
                     onPlay = { onLaunch(it.id, LaunchOrigin.CATALOG) },
                     watchlisted = libraryAll.any { it.catalogId == id && it.isWatchlisted },
                     onWatchlist = libraryVm::toggleWatchlist,
+                    progress = libraryUi.progress[LibraryRepository.catalogKey(id)]?.let { ProgressFile.parse(it.json, Instant.now()) },
                 )
             }
             composable("add/link?url={url}", arguments = listOf(navArgument("url") { type = NavType.StringType; defaultValue = "" })) {
@@ -130,6 +149,10 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
             }
             composable("entry/{entryId}/edit") {
                 LinkRoute(ui.lang, onBack = { nav.popBackStack() }, onOpenCatalog = openDetail)
+            }
+            composable("legal/{doc}") { entry ->
+                val doc = LegalDoc.entries.firstOrNull { it.name == entry.arguments?.getString("doc") } ?: LegalDoc.IMPRINT
+                LegalScreen(doc, ui.lang, onBack = { nav.popBackStack() })
             }
             composable("add/app") {
                 val addVm: AddAppViewModel = hiltViewModel()

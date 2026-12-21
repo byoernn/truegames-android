@@ -67,10 +67,12 @@ import io.github.byoernn.truegames.ui.common.durationLabel
 import io.github.byoernn.truegames.ui.common.monthYear
 import io.github.byoernn.truegames.ui.common.orientationLabel
 import io.github.byoernn.truegames.ui.common.typeLabel
+import io.github.byoernn.truegames.ui.common.GameProgressCard
+import io.github.byoernn.truegames.model.GameProgress
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailScreen(ui: CatalogUi, entryId: String, onBack: () -> Unit, onPlay: (CatalogEntry) -> Unit, watchlisted: Boolean = false, onWatchlist: (CatalogEntry) -> Unit = {}) {
+fun DetailScreen(ui: CatalogUi, entryId: String, onBack: () -> Unit, onPlay: (CatalogEntry) -> Unit, watchlisted: Boolean = false, onWatchlist: (CatalogEntry) -> Unit = {}, progress: GameProgress? = null) {
     val entry = ui.entry(entryId)
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
@@ -89,13 +91,13 @@ fun DetailScreen(ui: CatalogUi, entryId: String, onBack: () -> Unit, onPlay: (Ca
             Text(stringResource(R.string.not_found), modifier = Modifier.padding(16.dp))
             return
         }
-        DetailContent(entry, ui, onPlay, watchlisted, onWatchlist)
+        DetailContent(entry, ui, onPlay, watchlisted, onWatchlist, progress)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DetailContent(entry: CatalogEntry, ui: CatalogUi, onPlay: (CatalogEntry) -> Unit, watchlisted: Boolean, onWatchlist: (CatalogEntry) -> Unit) {
+private fun DetailContent(entry: CatalogEntry, ui: CatalogUi, onPlay: (CatalogEntry) -> Unit, watchlisted: Boolean, onWatchlist: (CatalogEntry) -> Unit, progress: GameProgress?) {
     val context = LocalContext.current
     val lang = ui.lang
     val title = entry.title.get(lang)
@@ -157,6 +159,9 @@ private fun DetailContent(entry: CatalogEntry, ui: CatalogUi, onPlay: (CatalogEn
                         Button(onClick = { onPlay(entry) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cta_play)) }
                 }
             }
+        }
+        if (progress != null) {
+            item { androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp)) { GameProgressCard(progress, ui.lang) } }
         }
         if (entry.screenshots.isNotEmpty()) {
             item {

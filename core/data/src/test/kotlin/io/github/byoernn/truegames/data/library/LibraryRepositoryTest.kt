@@ -150,3 +150,46 @@ class LibraryRepositoryTest {
     @Test(expected = IllegalArgumentException::class)
     fun importRejectsForeignFiles() = runTest { repo.import("""{"hello":"world"}""") }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class AchievementRepositoryTest {
+    private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+    private val lib = Room.inMemoryDatabaseBuilder(ctx, LibraryDatabase::class.java).allowMainThreadQueries().build()
+    private val dev = Room.inMemoryDatabaseBuilder(ctx, DeviceDatabase::class.java).allowMainThreadQueries().build()
+    private val clock = Clock.fixed(Instant.parse("2026-12-21T12:00:00Z"), ZoneOffset.UTC)
+    private val repo = LibraryRepository(lib, dev, clock)
+    private val ach = AchievementRepository(lib, dev, clock) { ZoneOffset.UTC }
+    private val catalog = Vectors.validCatalog().entries
+
+    @After fun close() { lib.close(); dev.close() }
+
+    @Test fun unlocksFromTablesOnceAndQueues() = runTest {
+        assertThat(ach.evaluate(catalog)).isEmpty()
+        val id = repo.ensureCatalog(catalog.first { it.web != null }, "de").id
+        repo.recordSession(id, 120_000, "user", LaunchOrigin.CATALOG, SessionPrecision.EXACT, offline = true)
+        repo.addLink("Eigenes", "https://example.org", OpenMode.PLAYER, "any", null)
+        ach.markShortcutCreated()
+        val fresh = ach.evaluate(catalog).map { it.id }
+        assertThat(fresh).containsExactly("tg_first_play", "tg_offline", "tg_own_entry", "tg_shortcut")
+        assertThat(ach.evaluate(catalog)).isEmpty()
+
+        // Not signed in: nothing is lost.
+        assertThat(ach.flush(object : AchievementSink { override suspend fun unlock(id: String) = false })).isEqualTo(0)
+        val sent = mutableListOf<String>()
+        assertThat(ach.flush(object : AchievementSink { override suspend fun unlock(id: String) = sent.add(id) })).isEqualTo(4)
+        assertThat(ach.flush(object : AchievementSink { override suspend fun unlock(id: String) = sent.add(id) })).isEqualTo(0)
+    }
+
+    @Test fun androidStartCountsForFirstPlay() = runTest {
+        repo.addApps(listOf("com.example.a" to "A"))
+        repo.recordSession(repo.all().single().id, 0, "user", LaunchOrigin.LIBRARY, SessionPrecision.NONE)
+        assertThat(ach.evaluate(catalog).map { it.id }).contains("tg_first_play")
+    }
+
+    @Test fun browserWindowDoesNotCount() = runTest {
+        val r = repo.addLink("L", "https://example.org", OpenMode.CUSTOM_TAB, "any", null) as SaveResult.Saved
+        repo.recordSession(r.id, 0, "user", LaunchOrigin.LIBRARY, SessionPrecision.NONE)
+        assertThat(ach.evaluate(catalog).map { it.id }).containsExactly("tg_own_entry")
+    }
+}

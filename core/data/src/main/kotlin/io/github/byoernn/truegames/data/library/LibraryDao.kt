@@ -64,3 +64,33 @@ interface SessionDao {
     @Query("DELETE FROM game_progress WHERE entryId IN (:ids)")
     suspend fun deleteProgress(ids: List<String>)
 }
+
+@Dao
+interface AchievementDao {
+    @Query("SELECT * FROM play_session")
+    suspend fun allSessions(): List<PlaySession>
+
+    @Query("SELECT COALESCE(SUM(unlocked), 0) FROM game_progress")
+    suspend fun gameAchievementsUnlocked(): Int
+
+    @Query("SELECT * FROM app_achievement")
+    fun observeUnlocked(): Flow<List<AppAchievementRow>>
+
+    @Query("SELECT * FROM app_achievement")
+    suspend fun unlocked(): List<AppAchievementRow>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertUnlocked(rows: List<AppAchievementRow>)
+
+    @Query("SELECT * FROM app_achievement WHERE sentAt IS NULL")
+    suspend fun pending(): List<AppAchievementRow>
+
+    @Query("UPDATE app_achievement SET sentAt = :at WHERE id = :id")
+    suspend fun markSent(id: String, at: Long)
+
+    @Query("SELECT value FROM app_flag WHERE `key` = :key")
+    suspend fun flag(key: String): Long?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun setFlag(flag: AppFlag)
+}

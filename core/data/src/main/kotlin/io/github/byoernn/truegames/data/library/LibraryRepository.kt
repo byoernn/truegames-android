@@ -29,6 +29,8 @@ class LibraryRepository(
     private val device: DeviceDatabase,
     private val clock: Clock = Clock.systemUTC(),
 ) {
+    val libraryDb: LibraryDatabase get() = library
+    val deviceDb: DeviceDatabase get() = device
     private val entriesDao get() = library.entries()
     private val appsDao get() = device.entries()
     private val sessions get() = library.sessions()
@@ -210,10 +212,10 @@ class LibraryRepository(
      * Records one start. `killed` counts no time; Android starts and browser-window starts have
      * precision NONE. Returns how many achievements are new compared with the last valid file.
      */
-    suspend fun recordSession(id: String, activeMs: Long, endReason: String, origin: LaunchOrigin, precision: SessionPrecision, progressJson: String? = null): Int {
+    suspend fun recordSession(id: String, activeMs: Long, endReason: String, origin: LaunchOrigin, precision: SessionPrecision, progressJson: String? = null, offline: Boolean = false): Int {
         val at = now()
         val ms = if (endReason == "killed" || precision == SessionPrecision.NONE) 0 else activeMs.coerceAtLeast(0)
-        sessions.insertSession(PlaySession(entryId = id, startedAt = at - ms, activeMs = ms, endReason = endReason, precision = precision, origin = origin.name))
+        sessions.insertSession(PlaySession(entryId = id, startedAt = at - ms, activeMs = ms, endReason = endReason, precision = precision, origin = origin.name, offline = offline))
         val dao = daoFor(id)
         dao.byId(id)?.let { dao.update(it.copy(lastPlayedAt = at, totalActiveMs = it.totalActiveMs + ms, launchCount = it.launchCount + 1,
             state = if (endReason == "load_error" && it.source == EntrySource.USER_URL) LibraryState.UNREACHABLE

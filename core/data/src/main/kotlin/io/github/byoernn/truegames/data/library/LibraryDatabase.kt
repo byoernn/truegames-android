@@ -8,10 +8,15 @@ import androidx.room.RoomDatabase
 /**
  * Catalog and link entries, sessions and progress. Backed up (spec 7.7, backup rules name the file).
  */
-@Database(entities = [LibraryEntry::class, PlaySession::class, GameProgressRow::class], version = 1, exportSchema = true)
+@Database(
+    entities = [LibraryEntry::class, PlaySession::class, GameProgressRow::class, AppAchievementRow::class, AppFlag::class],
+    version = 1,
+    exportSchema = true,
+)
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun entries(): EntryDao
     abstract fun sessions(): SessionDao
+    abstract fun achievements(): AchievementDao
 
     companion object {
         const val NAME = "library.db"

@@ -92,4 +92,5 @@ class LibraryViewModel @Inject constructor(
     fun undoRemove(e: LibraryEntry) = viewModelScope.launch { repository.undoRemove(e.id) }
     fun purge() = viewModelScope.launch { repository.purgeRemoved() }
     fun onResume() = sync.refreshInstalledAsync()
+    fun shortcutCreated() = sync.onShortcutCreated()
 }

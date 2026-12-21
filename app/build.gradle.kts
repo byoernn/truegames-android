@@ -33,6 +33,14 @@ android {
         buildConfigField("String", "CATALOG_BASE_URL", "\"${providers.gradleProperty("truegames.catalogBaseUrl").getOrElse("")}\"")
         buildConfigField("String", "CATALOG_PUBLIC_KEYS", "\"${providers.gradleProperty("truegames.catalogKeys").getOrElse("")}\"")
         buildConfigField("String", "REPORT_EMAIL", "\"${providers.gradleProperty("truegames.reportEmail").getOrElse("")}\"")
+        // Owner data for the legal texts; set in ~/.gradle/gradle.properties or CI secrets, never committed.
+        buildConfigField("String", "LEGAL_NAME", "\"${providers.gradleProperty("truegames.legalName").getOrElse("")}\"")
+        buildConfigField("String", "CONTACT_EMAIL", "\"${providers.gradleProperty("truegames.contactEmail").getOrElse("")}\"")
+        // Play Games (spec 19.2): off until the owner registers the app and sets these properties.
+        val pgsAppId = providers.gradleProperty("truegames.playGamesAppId").getOrElse("")
+        resValue("string", "pgs_app_id", pgsAppId)
+        buildConfigField("boolean", "PLAY_GAMES", pgsAppId.isNotBlank().toString())
+        buildConfigField("String", "PLAY_GAMES_ACHIEVEMENTS", "\"${providers.gradleProperty("truegames.playGamesAchievements").getOrElse("")}\"")
         buildConfigField("String", "CONFIG_PUBLIC_KEYS", "\"${providers.gradleProperty("truegames.configKeys").getOrElse("")}\"")
     }
 
@@ -71,6 +79,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
     lint {
@@ -136,6 +145,7 @@ dependencies {
     ksp(libs.hilt.androidx.compiler)
     implementation(libs.work.runtime)
     implementation(libs.okhttp)
+    implementation(libs.play.games.v2)
     implementation(libs.coil.compose)
     implementation(libs.coil.okhttp)
     implementation(libs.browser)

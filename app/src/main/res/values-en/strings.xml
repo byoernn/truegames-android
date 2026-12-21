@@ -170,4 +170,59 @@
     <string name="import_done">Import done: %1$d new, %2$d merged.</string>
     <string name="import_failed">This file is not a TrueGames export.</string>
     <string name="no_browser">No browser installed.</string>
+
+    <!-- M3b: achievements -->
+    <string name="achievements_show">Show achievements</string>
+    <string name="game_progress_title">Your progress</string>
+    <string name="level">Level %1$d</string>
+    <string name="xp">%1$d XP</string>
+    <string name="game_progress_hint">Saved by the game itself. TrueGames only shows it.</string>
+    <string name="app_achievements_title">TrueGames achievements</string>
+    <string name="points">%1$d of %2$d points</string>
+    <string name="app_achievements_pgs">Sent to Google Play Games automatically.</string>
+    <string name="app_achievements_local">Collected on this device.</string>
+    <string name="show_all">Show all</string>
+    <string name="show_less">Show less</string>
+    <string name="ach_first_play">First round</string>
+    <string name="ach_first_play_d">Play your first round in TrueGames.</string>
+    <string name="ach_games_5">Explorer</string>
+    <string name="ach_games_5_d">Play 5 different games.</string>
+    <string name="ach_games_15">Collector</string>
+    <string name="ach_games_15_d">Play 15 different games.</string>
+    <string name="ach_categories">All-rounder</string>
+    <string name="ach_categories_d">Play a game from every catalog category.</string>
+    <string name="ach_time_1h">Warmed up</string>
+    <string name="ach_time_1h_d">Play for 1 hour in total.</string>
+    <string name="ach_time_10h">Marathon</string>
+    <string name="ach_time_10h_d">Play for 10 hours in total.</string>
+    <string name="ach_days_7">Regular</string>
+    <string name="ach_days_7_d">Play on 7 different days.</string>
+    <string name="ach_offline">Dead zone</string>
+    <string name="ach_offline_d">Play a round without internet.</string>
+    <string name="ach_own_entry">My own shelf</string>
+    <string name="ach_own_entry_d">Add your first own entry.</string>
+    <string name="ach_shortcut">Within reach</string>
+    <string name="ach_shortcut_d">Create your first home-screen shortcut.</string>
+    <string name="ach_game_ach_10">Achievement hunter</string>
+    <string name="ach_game_ach_10_d">Collect 10 game achievements in TrueGames.</string>
+    <string name="ach_game_ach_50">Trophy cabinet</string>
+    <string name="ach_game_ach_50_d">Collect 50 game achievements in TrueGames.</string>
+
+    <!-- M5: legal, language, onboarding -->
+    <string name="legal_imprint">Legal notice &amp; contact</string>
+    <string name="legal_privacy">Privacy</string>
+    <string name="legal_terms">Terms of use</string>
+    <string name="legal_curation">Curation rules</string>
+    <string name="legal_licenses">Open-source licences</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_hint">German, English or system default</string>
+    <string name="onboarding_claim">Games without ads, without in-app purchases and without demo versions!</string>
+    <string name="onboarding_p1_title">No ads, no purchases</string>
+    <string name="onboarding_p1">Neither in TrueGames nor in the catalog games.</string>
+    <string name="onboarding_p2_title">Checked by hand</string>
+    <string name="onboarding_p2">Every game is played through before it is added and checked again regularly.</string>
+    <string name="onboarding_p3_title">Your library</string>
+    <string name="onboarding_p3">Add your own web games and installed apps – all in one place.</string>
+    <string name="onboarding_private">A private project without profit. No account, no tracking.</string>
+    <string name="onboarding_start">Let’s go</string>
 </resources>

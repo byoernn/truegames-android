@@ -1,0 +1,24 @@
+# Datenschutz
+
+Kurz gesagt: TrueGames hat kein Konto, kein Analytics, kein Crash-SDK und keine Werbung. Deine Bibliothek bleibt auf deinem Gerät.
+
+## Was auf deinem Gerät bleibt
+- Deine Bibliothek, Spielzeiten und die Erfolge der Spiele speichert die App nur lokal.
+- Die Liste der Apps, die du hinzufügst, verlässt dein Gerät nie. Sie ist auch von der Android-Datensicherung ausgeschlossen.
+- Spielstände speichern die Spiele selbst. TrueGames liest nur die optionale Fortschrittsdatei eines geprüften Spiels (Schlüssel `truegames.progress`), um Erfolge anzuzeigen.
+
+## Verbindungen, die die App aufbaut
+- **Katalog:** Die App lädt den signierten Katalog und seine Bilder von {{CATALOG_HOST}}. Der Anbieter des Hosts sieht dabei deine IP-Adresse, wie bei jedem Webseitenaufruf.
+- **Spielen:** Beim Start eines Spiels verbindet sich die App mit dem Server dieses Spiels.
+- **Link hinzufügen:** Beim Prüfen eines Links ruft die App die Seite direkt von deinem Gerät ab, um Name und Bild zu lesen.
+- **Safe Browsing:** Der Spiel-Player nutzt Google Safe Browsing, um gefährliche Seiten zu erkennen. Dafür übermittelt Android verkürzte Prüfsummen von Adressen an Google.
+- **Google Play Spiele (falls aktiv):** Freigeschaltete TrueGames-Erfolge werden an Google Play Spiele übertragen, wenn du dort angemeldet bist.
+
+## Meldungen per E-Mail
+Wenn du ein Spiel meldest, öffnet sich deine E-Mail-App. Wir sehen deine E-Mail-Adresse und den Text, den du schreibst, und löschen Meldungen nach 6 Monaten.
+
+## Datensicherung und Export
+Android kann die Bibliothek (ohne App-Liste) in deine Geräte-Sicherung aufnehmen. Den Export unter Einstellungen → Daten speicherst du selbst; er enthält keine Spielstände und Apps nur, wenn du es auswählst.
+
+## Deine Rechte
+Du kannst alle Daten löschen, indem du die App-Daten in den Android-Einstellungen löschst oder die App deinstallierst. Fragen: {{CONTACT}}

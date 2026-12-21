@@ -17,6 +17,7 @@
     </queries>
 
     <application
+        android:localeConfig="@xml/locales_config"
         android:name=".TrueGamesApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -31,6 +32,8 @@
 
         <!-- Mode A: empty in release, Google test ID in debug/beta (checked at build time). -->
         <meta-data android:name="io.github.byoernn.truegames.ADMOB_APP_ID" android:value="${admobAppId}" />
+        <!-- Play Games app id (spec 19.2); empty = feature off, the SDK is never initialised. -->
+        <meta-data android:name="com.google.android.gms.games.APP_ID" android:value="@string/pgs_app_id" />
 
         <!-- WorkManager on demand (spec 7.1): never initialised in the player process. -->
         <provider

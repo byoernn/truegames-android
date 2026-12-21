@@ -24,6 +24,7 @@ import io.github.byoernn.truegames.data.library.LibraryType
 import io.github.byoernn.truegames.data.library.OpenMode
 import io.github.byoernn.truegames.data.library.SessionPrecision
 import io.github.byoernn.truegames.library.LibrarySync
+import io.github.byoernn.truegames.sync.Connectivity
 import io.github.byoernn.truegames.model.CatalogEntry
 import io.github.byoernn.truegames.model.EntryStatus
 import io.github.byoernn.truegames.player.PlayerContract
@@ -44,9 +45,11 @@ class LaunchActivity : ComponentActivity() {
 
     @Inject lateinit var catalog: CatalogRepository
     @Inject lateinit var library: LibraryRepository
+    @Inject lateinit var connectivity: Connectivity
 
     private var origin = LaunchOrigin.CATALOG
     private var libraryId: String? = null
+    private var startedOffline = false
 
     private val player = registerForActivityResult(PlayerContract()) { result -> onPlayerResult(result) }
 
@@ -55,6 +58,7 @@ class LaunchActivity : ComponentActivity() {
         origin = intent.getStringExtra(EXTRA_ORIGIN)?.let { runCatching { LaunchOrigin.valueOf(it) }.getOrNull() }
             ?: if (intent.data != null) LaunchOrigin.SHORTCUT else LaunchOrigin.CATALOG
         libraryId = savedInstanceState?.getString(STATE_LIBRARY_ID)
+        startedOffline = savedInstanceState?.getBoolean(STATE_OFFLINE) ?: !connectivity.isOnline()
         if (savedInstanceState != null) return // waiting for the player result after recreation
 
         val raw = intent.getStringExtra(EXTRA_ID) ?: intent.data?.takeIf { it.scheme == "truegames" && it.host == "play" }?.lastPathSegment
@@ -64,6 +68,7 @@ class LaunchActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_LIBRARY_ID, libraryId)
+        outState.putBoolean(STATE_OFFLINE, startedOffline)
     }
 
     private suspend fun start(raw: String?) {
@@ -152,7 +157,7 @@ class LaunchActivity : ComponentActivity() {
         val id = libraryId ?: result.entryId
         if (id == null) { finish(); return }
         lifecycleScope.launch {
-            val fresh = library.recordSession(id, result.activeMs, result.endReason.wire, origin, SessionPrecision.EXACT, result.progressJson)
+            val fresh = library.recordSession(id, result.activeMs, result.endReason.wire, origin, SessionPrecision.EXACT, result.progressJson, offline = startedOffline)
             if (fresh > 0) {
                 val title = library.byId(id)?.title ?: ""
                 Toast.makeText(this@LaunchActivity, resources.getQuantityString(R.plurals.new_achievements, fresh, fresh, title), Toast.LENGTH_LONG).show()
@@ -174,6 +179,7 @@ class LaunchActivity : ComponentActivity() {
         private const val EXTRA_ID = "id"
         private const val EXTRA_ORIGIN = "origin"
         private const val STATE_LIBRARY_ID = "libraryId"
+        private const val STATE_OFFLINE = "offline"
         private val PREFIXES = listOf("cat-", LibraryRepository.URL_PREFIX, LibraryRepository.APP_PREFIX)
 
         /** [id] is a catalog id or a library id (cat-…, url-…, app-…). */

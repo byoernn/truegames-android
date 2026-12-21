@@ -24,6 +24,14 @@ import io.github.byoernn.truegames.data.library.LibraryEntry
 import io.github.byoernn.truegames.data.library.LibraryState
 import io.github.byoernn.truegames.data.library.LibraryType
 import io.github.byoernn.truegames.ui.add.AddAppScreen
+import io.github.byoernn.truegames.model.AppAchievement
+import io.github.byoernn.truegames.model.ProgressFile
+import io.github.byoernn.truegames.ui.common.AppAchievementUi
+import io.github.byoernn.truegames.ui.common.AppAchievementsCard
+import io.github.byoernn.truegames.ui.legal.LegalDoc
+import io.github.byoernn.truegames.ui.legal.LegalScreen
+import io.github.byoernn.truegames.ui.onboarding.OnboardingScreen
+import io.github.byoernn.truegames.ui.settings.LegalCard
 import io.github.byoernn.truegames.ui.add.AddLinkScreen
 import io.github.byoernn.truegames.ui.add.InstalledApp
 import io.github.byoernn.truegames.ui.add.LinkForm
@@ -120,6 +128,28 @@ class ScreenshotTest {
             "de", {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
         )
     }
+    @Test fun onboarding() = shot("onboarding") { OnboardingScreen {} }
+    @Test fun legal() = shot("legal-privacy") { LegalScreen(LegalDoc.PRIVACY, "de", {}) }
+    @Test fun settingsFull() = shot("settings-full") {
+        SettingsScreen(ui(), false, onRefresh = { RefreshResult.Skipped }, data = {
+            AppAchievementsCard(AppAchievement.entries.mapIndexed { i, a -> AppAchievementUi(a, if (i % 3 == 0) java.time.Instant.EPOCH else null) }, false)
+            LegalCard {}
+        })
+    }
+    @Test fun detailWithProgress() = shot("detail-progress") {
+        val json = """{"v":1,"xp":1840,"level":7,"levelTitle":{"de":"Leutnant"},"achievements":[
+            {"id":"w10","title":{"de":"Erreiche Welle 10"},"unlockedAt":"2026-12-20T18:12:00Z"},
+            {"id":"w20","title":{"de":"Erreiche Welle 20"},"unlockedAt":null}],
+            "stats":{"bestWave":{"label":{"de":"Beste Welle"},"value":23}}}"""
+        DetailScreen(ui(), "querschlaeger", {}, {}, progress = ProgressFile.parse(json, java.time.Instant.parse("2026-12-21T12:00:00Z")))
+    }
+
+    @Config(qualifiers = "+w411dp-h891dp", fontScale = 2.0f)
+    @Test fun libraryLargeFont() = shot("library-font200") { LibraryScreen(libraryUi(), noActions, {}, {}, { _, _ -> }, {}, {}, {}) }
+
+    @Config(fontScale = 2.0f)
+    @Test fun detailLargeFont() = shot("detail-font200") { DetailScreen(ui(), "querschlaeger", {}, {}) }
+
     @Test fun addApp() = shot("add-app") {
         AddAppScreen(listOf(
             InstalledApp("a.chess", "Schach", true, false), InstalledApp("a.sudoku", "Sudoku Klassik", true, true),

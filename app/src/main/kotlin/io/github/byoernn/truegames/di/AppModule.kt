@@ -9,6 +9,7 @@ import dagger.hilt.components.SingletonComponent
 import io.github.byoernn.truegames.BuildConfig
 import io.github.byoernn.truegames.data.catalog.CatalogRepository
 import io.github.byoernn.truegames.data.catalog.CatalogSettings
+import io.github.byoernn.truegames.data.library.AchievementRepository
 import io.github.byoernn.truegames.data.library.DeviceDatabase
 import io.github.byoernn.truegames.data.library.LibraryDatabase
 import io.github.byoernn.truegames.data.library.LibraryRepository
@@ -42,6 +43,9 @@ object AppModule {
     @Provides @Singleton
     fun libraryRepository(@ApplicationContext context: Context) =
         LibraryRepository(LibraryDatabase.open(context), DeviceDatabase.open(context))
+
+    @Provides @Singleton
+    fun achievementRepository(library: LibraryRepository) = AchievementRepository(library.libraryDb, library.deviceDb)
 
     @Provides @Singleton
     fun linkInspector(http: OkHttpClient) = LinkInspector(http)

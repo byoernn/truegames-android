@@ -32,6 +32,8 @@ object ProgressFile {
     const val MAX_STATS = 10
     const val MAX_TITLE = 60
     private val ID = Regex("^[a-z0-9_]{1,40}$")
+    /** Stat keys may be camelCase: the spec example itself uses "bestWave". */
+    private val STAT_ID = Regex("^[A-Za-z0-9_]{1,40}$")
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
@@ -73,7 +75,7 @@ object ProgressFile {
         val statsObj = root["stats"] as? JsonObject ?: JsonObject(emptyMap())
         if (statsObj.size > MAX_STATS) return null
         val stats = statsObj.map { (id, el) ->
-            if (!ID.matches(id)) return null
+            if (!STAT_ID.matches(id)) return null
             val o = el as? JsonObject ?: return null
             val label = loc(o["label"]) ?: return null
             val value = (o["value"] as? JsonPrimitive)?.longOrNull ?: return null

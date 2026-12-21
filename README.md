@@ -13,6 +13,10 @@ Spezifikation: `anforderungen_v3_2.md` im Konzept-Ordner. Katalogdaten: Repo `tr
 | M1 | Katalog laden und prüfen (Signatur, Version, Ablauf), Entdecken, Spieldetail, Suche | ✓ |
 | M2 | Player (WebView in `:player`, gehärtet, Profil je Spiel), `LaunchActivity`, Deep Link `truegames://play/{id}` | ✓ |
 | M3 | Bibliothek (Room), Link und App hinzufügen, Teilen-Intent, Suche über Bibliothek und Katalog, Shortcuts, Export/Import | ✓ |
+| M3b | TrueGames-Erfolge (12 Auslöser, Warteschlange, Play Games per Feature-Flag), Spiel-Fortschritt im Detail | ✓ |
+| M4 | Werbung | entfällt in Modus A (kein Ads-SDK im Release) |
+| M5 | Onboarding, Rechtstexte DE/EN, Sprache pro App (Android 13+), 200 % Schrift | ✓ (TalkBack-Durchlauf auf Gerät offen) |
+| M6 | Store-Eintrag, Data Safety, IARC, Closed Test | offen (Owner) |
 
 <p>
 <img src="docs/screenshots/discover.webp" width="200" alt="Entdecken">
@@ -21,6 +25,9 @@ Spezifikation: `anforderungen_v3_2.md` im Konzept-Ordner. Katalogdaten: Repo `tr
 <img src="docs/screenshots/library.webp" width="200" alt="Bibliothek">
 <img src="docs/screenshots/search-results.webp" width="200" alt="Suche">
 <img src="docs/screenshots/add-link.webp" width="200" alt="Link hinzufügen">
+<img src="docs/screenshots/detail-progress.webp" width="200" alt="Fortschritt im Detail">
+<img src="docs/screenshots/settings-full.webp" width="200" alt="Einstellungen">
+<img src="docs/screenshots/onboarding.webp" width="200" alt="Onboarding">
 </p>
 
 Screenshots entstehen ohne Emulator per Robolectric/Roborazzi: `./gradlew :app:recordRoborazziPlayDebug`.
@@ -82,3 +89,16 @@ Voraussetzungen: JDK 21, Android SDK mit `platforms;android-37.2` und `build-too
 | `files/catalog/` | geprüfter Katalog-Cache | nein |
 
 Das Room-Schema liegt unter `core/data/schemas/`. Der Export (Einstellungen → Daten) enthält keine Spielstände und Apps nur auf Wunsch.
+
+## Owner-Einstellungen (Gradle-Properties, nie im Repo)
+
+In `~/.gradle/gradle.properties` oder als CI-Secret:
+
+| Property | Wofür |
+|---|---|
+| `truegames.catalogBaseUrl` | Basis-URL des Katalogs, z. B. `https://katalog.<domain>/` |
+| `truegames.catalogKeys`, `truegames.configKeys` | öffentliche Ed25519-Schlüssel (Base64, kommagetrennt) |
+| `truegames.legalName`, `truegames.contactEmail` | Impressum und Kontakt in den Rechtstexten |
+| `truegames.reportEmail` | Adresse für „Melden“ im Player |
+| `truegames.playGamesAppId` | schaltet Google Play Spiele ein (leer = aus) |
+| `truegames.playGamesAchievements` | `tg_first_play=CgkI…,tg_games_5=CgkI…,…` aus der Play Console |
