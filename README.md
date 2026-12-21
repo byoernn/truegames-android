@@ -92,7 +92,7 @@ Das Room-Schema liegt unter `core/data/schemas/`. Der Export (Einstellungen → 
 
 ## Owner-Einstellungen (Gradle-Properties, nie im Repo)
 
-In `~/.gradle/gradle.properties` oder als CI-Secret:
+Katalog-URL und öffentlicher Katalog-Schlüssel stehen in `gradle.properties` im Repo (öffentlich, GitHub Pages unter `https://byoernn.github.io/truegames-catalog/`). Alles andere in `~/.gradle/gradle.properties` oder als CI-Secret:
 
 | Property | Wofür |
 |---|---|
