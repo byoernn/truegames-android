@@ -1,0 +1,28 @@
+TrueGames is a catalog and launcher for games that don't milk you: no ads, no in-app purchases, no demo versions. Neither in the app nor in the catalog games.
+
+EVERY GAME CHECKED BY HAND
+We play every game through before adding it. The "No in-game purchases" seal shows when it was last checked and expires after 90 days without a new check. You can read the rules in the app under Settings → Curation rules.
+
+PLAY RIGHT AWAY
+Web and PWA games start full screen inside TrueGames, without installing anything. Many also work offline. Every game gets its own separate storage.
+
+YOUR LIBRARY
+• "Continue playing" with your recently played games
+• Add your own web games by link – also via "Share" in your browser
+• Add installed apps and games and launch them from here
+• Favourites, filters, sorting and home-screen shortcuts
+• Export and import your library as a file
+
+ACHIEVEMENTS
+Games can choose to report their progress to TrueGames. You then see achievements, levels and best scores right in the app – plus TrueGames' own achievements, for example for your first round or for playing five different games.
+
+PRIVATE, NO TRACKING
+• No account, no sign-in
+• No analytics SDK and no ads SDK
+• Your library stays on your device; your list of apps never leaves it
+• The catalog is digitally signed so nobody can change it on the way
+
+A PRIVATE PROJECT
+TrueGames is a private, non-profit project. There is nothing to buy, and that won't change.
+
+Note: some catalog games come from other developers. Links and apps you add yourself are not checked by us and are labelled as such.

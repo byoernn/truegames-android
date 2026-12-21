@@ -16,7 +16,7 @@ Spezifikation: `anforderungen_v3_2.md` im Konzept-Ordner. Katalogdaten: Repo `tr
 | M3b | TrueGames-Erfolge (12 Auslöser, Warteschlange, Play Games per Feature-Flag), Spiel-Fortschritt im Detail | ✓ |
 | M4 | Werbung | entfällt in Modus A (kein Ads-SDK im Release) |
 | M5 | Onboarding, Rechtstexte DE/EN, Sprache pro App (Android 13+), 200 % Schrift | ✓ (TalkBack-Durchlauf auf Gerät offen) |
-| M6 | Store-Eintrag, Data Safety, IARC, Closed Test | offen (Owner) |
+| M6 | Store-Eintrag, Data Safety, IARC, Closed Test | vorbereitet: Texte, Grafiken, Reviewer-Hinweis in `docs/store/` – Upload und Test durch Owner |
 
 <p>
 <img src="docs/screenshots/discover.webp" width="200" alt="Entdecken">

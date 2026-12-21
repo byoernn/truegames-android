@@ -4,6 +4,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- WorkManager brings these for foreground work; TrueGames never runs foreground work, so no
+         Play Console foreground-service declaration is needed. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <!-- Package visibility (spec FR-6): only launcher apps, no QUERY_ALL_PACKAGES. -->
     <queries>
@@ -34,6 +37,13 @@
         <meta-data android:name="io.github.byoernn.truegames.ADMOB_APP_ID" android:value="${admobAppId}" />
         <!-- Play Games app id (spec 19.2); empty = feature off, the SDK is never initialised. -->
         <meta-data android:name="com.google.android.gms.games.APP_ID" android:value="@string/pgs_app_id" />
+        <!-- No automatic Play Games start in every process (incl. :player) and without an app id:
+             PlayGames.init() calls PlayGamesSdk.initialize() in the main process only when the flag is on. -->
+        <provider
+            android:name="com.google.android.gms.games.provider.PlayGamesInitProvider"
+            android:authorities="${applicationId}.playgamesinitprovider"
+            tools:node="remove" />
+        <service android:name="androidx.work.impl.foreground.SystemForegroundService" tools:node="remove" />
 
         <!-- WorkManager on demand (spec 7.1): never initialised in the player process. -->
         <provider

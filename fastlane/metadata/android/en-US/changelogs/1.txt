@@ -1,0 +1,1 @@
+First release: hand-checked game catalog, full-screen player, library with your own links and apps, shortcuts, search, achievements, export/import. No ads, no purchases.

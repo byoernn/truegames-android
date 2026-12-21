@@ -1,0 +1,28 @@
+TrueGames ist ein Katalog und Launcher für Spiele, die dich nicht melken: keine Werbung, keine In-App-Käufe, keine Demo-Versionen. Weder in der App noch in den Spielen im Katalog.
+
+JEDES SPIEL VON HAND GEPRÜFT
+Wir spielen jedes Spiel vor der Aufnahme durch. Das Prüfsiegel „Keine Käufe im Spiel“ zeigt, wann zuletzt geprüft wurde, und läuft nach 90 Tagen ohne neue Prüfung ab. Die Regeln findest du in der App unter Einstellungen → Kuratierungsregeln.
+
+SOFORT SPIELEN
+Web- und PWA-Spiele starten direkt in TrueGames im Vollbild, ohne Installation. Viele laufen auch offline. Jedes Spiel bekommt seinen eigenen, abgetrennten Speicherbereich.
+
+DEINE BIBLIOTHEK
+• „Weiterspielen“ mit deinen zuletzt gespielten Spielen
+• Eigene Web-Spiele per Link hinzufügen – auch über „Teilen“ im Browser
+• Installierte Apps und Spiele einsortieren und von hier starten
+• Favoriten, Filter, Sortierung und Verknüpfungen auf dem Startbildschirm
+• Export und Import deiner Bibliothek als Datei
+
+ERFOLGE
+Spiele können ihren Fortschritt freiwillig an TrueGames melden. Du siehst dann Erfolge, Level und Bestwerte direkt in der App. Dazu kommen eigene TrueGames-Erfolge, zum Beispiel für deine erste Runde oder fünf verschiedene Spiele.
+
+PRIVAT UND OHNE TRACKING
+• Kein Konto, keine Anmeldung
+• Kein Analytics- und kein Werbe-SDK
+• Deine Bibliothek bleibt auf deinem Gerät; die Liste deiner Apps verlässt es nie
+• Der Katalog ist digital signiert, damit niemand ihn unterwegs verändern kann
+
+EIN PRIVATES PROJEKT
+TrueGames ist ein privates Projekt ohne Gewinnabsicht. Es gibt nichts zu kaufen, und das bleibt so.
+
+Hinweis: Spiele im Katalog kommen zum Teil von anderen Entwicklerinnen und Entwicklern. Links und Apps, die du selbst hinzufügst, prüfen wir nicht; sie sind entsprechend gekennzeichnet.
