@@ -26,10 +26,10 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-37.2 build-tools;37.0.0 platform-tools'
-      - name: Build playDebug, playBeta, playRelease (incl. ad-ID check)
-        run: ./gradlew assemblePlayDebug assemblePlayBeta assemblePlayRelease
+      - name: Build playDebug, playBeta, playRelease, githubRelease (incl. ad-ID check)
+        run: ./gradlew assemblePlayDebug assemblePlayBeta assemblePlayRelease assembleGithubRelease
       - name: Unit tests
-        run: ./gradlew testPlayDebugUnitTest :core:model:test :core:ads:test :core:data:testDebugUnitTest :feature:player:testDebugUnitTest
+        run: ./gradlew testPlayDebugUnitTest testGithubDebugUnitTest :core:model:test :core:ads:test :core:data:testDebugUnitTest :feature:player:testDebugUnitTest
       - name: Lint
         run: ./gradlew lintPlayDebug
       - uses: actions/upload-artifact@v4

@@ -55,6 +55,9 @@ import io.github.byoernn.truegames.ui.legal.LegalDoc
 import io.github.byoernn.truegames.ui.legal.LegalScreen
 import io.github.byoernn.truegames.ui.settings.DataViewModel
 import io.github.byoernn.truegames.ui.settings.SettingsScreen
+import io.github.byoernn.truegames.update.UpdateBanner
+import io.github.byoernn.truegames.update.UpdateCard
+import io.github.byoernn.truegames.update.UpdateViewModel
 
 /** Bottom tabs and routes per spec appendix B. */
 enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector) {
@@ -83,6 +86,8 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
     val libraryUi by libraryVm.ui.collectAsStateWithLifecycle()
     val libraryAll by libraryVm.all.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
+    val updateVm: UpdateViewModel = hiltViewModel()
+    val update by updateVm.available.collectAsStateWithLifecycle()
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
     val openDetail: (String) -> Unit = { nav.navigate("detail/$it") }
@@ -94,6 +99,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
     }
 
     Scaffold(
+        topBar = { update?.let { UpdateBanner(it, updateVm::dismiss) } },
         bottomBar = {
             NavigationBar {
                 Tab.entries.forEach { tab ->
@@ -132,7 +138,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
                     AppAchievementsCard(achievements, PlayGames.available(context))
                     DataCard(dataVm)
                     LegalCard { doc -> nav.navigate("legal/${doc.name}") }
-                })
+                }, update = { if (updateVm.enabled) UpdateCard(updateVm) })
             }
             composable("detail/{catalogId}") { entry ->
                 val id = entry.arguments?.getString("catalogId").orEmpty()

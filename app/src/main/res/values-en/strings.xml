@@ -228,4 +228,13 @@
     <string name="close">Close</string>
     <string name="gallery_open">Open full screen</string>
     <string name="gallery_position">Image %1$d of %2$d</string>
+    <string name="update_available">TrueGames %1$s is available</string>
+    <string name="update_later">Later</string>
+    <string name="update_download">Download</string>
+    <string name="update_download_version">Download %1$s</string>
+    <string name="update_title">Updates</string>
+    <string name="update_info">This version comes from GitHub. Once a day the app looks there for a new version. You then download the APK in your browser and install it yourself; Obtainium can do this automatically.</string>
+    <string name="update_check">Check now</string>
+    <string name="update_none">You have the latest version.</string>
+    <string name="update_failed">GitHub cannot be reached right now.</string>
 </resources>

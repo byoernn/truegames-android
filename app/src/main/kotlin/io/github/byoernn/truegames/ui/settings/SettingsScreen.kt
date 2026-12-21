@@ -41,7 +41,7 @@ import io.github.byoernn.truegames.ui.common.dayDate
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(ui: CatalogUi, refreshing: Boolean, onRefresh: suspend () -> RefreshResult, data: @Composable () -> Unit = {}) {
+fun SettingsScreen(ui: CatalogUi, refreshing: Boolean, onRefresh: suspend () -> RefreshResult, data: @Composable () -> Unit = {}, update: @Composable () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -75,6 +75,7 @@ fun SettingsScreen(ui: CatalogUi, refreshing: Boolean, onRefresh: suspend () -> 
                 message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
             }
         }
+        update()
         data()
         Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

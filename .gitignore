@@ -10,3 +10,5 @@ local.properties
 *.keystore
 keystore.properties
 captures/
+*.p12
+*.pfx

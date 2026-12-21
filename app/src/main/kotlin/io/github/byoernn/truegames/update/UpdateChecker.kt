@@ -1,0 +1,111 @@
+package io.github.byoernn.truegames.update
+
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.byoernn.truegames.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** A newer stable release on GitHub. [download] is the APK, or the release page if it has none. */
+data class AvailableUpdate(val version: String, val download: String, val page: String, val notes: String)
+
+/** Pure parts of the update check, unit-tested. */
+object UpdateLogic {
+    private val semver = Regex("""^v?(\d+)\.(\d+)\.(\d+)$""")
+
+    /** x.y.z of a version name, ignoring suffixes such as "-beta" or "-debug"; null if it has none. */
+    fun parts(version: String): List<Int>? =
+        semver.find(version.trim().substringBefore('-'))?.groupValues?.drop(1)?.map(String::toInt)
+
+    fun isNewer(remote: String, current: String): Boolean {
+        val r = parts(remote) ?: return false
+        val c = parts(current) ?: return false
+        for (i in 0..2) if (r[i] != c[i]) return r[i] > c[i]
+        return false
+    }
+
+    /** Reads GitHub's releases/latest answer (which never returns drafts or pre-releases). */
+    fun parse(json: String, current: String): AvailableUpdate? {
+        val o = JSONObject(json)
+        if (o.optBoolean("draft") || o.optBoolean("prerelease")) return null
+        val tag = o.optString("tag_name")
+        if (!isNewer(tag, current)) return null
+        val page = o.optString("html_url").takeIf { it.startsWith("https://github.com/") } ?: return null
+        val assets = o.optJSONArray("assets")
+        var apk: String? = null
+        if (assets != null) for (i in 0 until assets.length()) {
+            val a = assets.getJSONObject(i)
+            val url = a.optString("browser_download_url")
+            if (a.optString("name").endsWith(".apk") && url.startsWith("https://github.com/")) { apk = url; break }
+        }
+        return AvailableUpdate(tag.trimStart('v'), apk ?: page, page, o.optString("body").take(2000))
+    }
+}
+
+/**
+ * GitHub build only (BuildConfig.UPDATE_REPO set): asks api.github.com at most once a day whether a newer
+ * release exists. It never installs anything; the user downloads the APK in the browser.
+ */
+@Singleton
+class UpdateChecker @Inject constructor(
+    @ApplicationContext context: Context,
+    private val http: OkHttpClient,
+) {
+    private val prefs = context.getSharedPreferences("update", Context.MODE_PRIVATE)
+    private val _available = MutableStateFlow<AvailableUpdate?>(null)
+    val available: StateFlow<AvailableUpdate?> = _available
+
+    val enabled: Boolean get() = BuildConfig.UPDATE_REPO.isNotBlank()
+
+    /** Version the user postponed with "Later"; the banner returns with the next version. */
+    fun dismiss() {
+        _available.value?.let { prefs.edit().putString(KEY_DISMISSED, it.version).apply() }
+        _available.value = null
+    }
+
+    fun isDismissed(u: AvailableUpdate) = prefs.getString(KEY_DISMISSED, null) == u.version
+
+    /** @param force from the settings button: ignores the daily limit and a postponed version. Returns null when up to date. */
+    suspend fun check(force: Boolean = false): Result<AvailableUpdate?> {
+        if (!enabled) return Result.success(null)
+        val now = System.currentTimeMillis()
+        if (!force && now - prefs.getLong(KEY_LAST, 0) < DAY_MS) {
+            val cached = prefs.getString(KEY_CACHE, null)?.let { runCatching { UpdateLogic.parse(it, BuildConfig.VERSION_NAME) }.getOrNull() }
+            _available.value = cached?.takeUnless(::isDismissed)
+            return Result.success(cached)
+        }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val req = Request.Builder()
+                    .url("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
+                    .header("Accept", "application/vnd.github+json")
+                    .build()
+                http.newCall(req).execute().use { resp ->
+                    val body = when {
+                        resp.code == 404 -> null // no release yet
+                        resp.isSuccessful -> resp.body.string()
+                        else -> error("HTTP ${resp.code}")
+                    }
+                    prefs.edit().putLong(KEY_LAST, now).putString(KEY_CACHE, body).apply()
+                    val u = body?.let { UpdateLogic.parse(it, BuildConfig.VERSION_NAME) }
+                    _available.value = u?.takeUnless { !force && isDismissed(it) }
+                    u
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val DAY_MS = 24 * 60 * 60 * 1000L
+        const val KEY_LAST = "lastCheck"
+        const val KEY_CACHE = "lastAnswer"
+        const val KEY_DISMISSED = "dismissed"
+    }
+}

@@ -11,6 +11,7 @@ In short: TrueGames has no account, no analytics, no crash SDK and no ads. Your 
 - **Catalog:** the app loads the signed catalog and its images from {{CATALOG_HOST}}. The host sees your IP address, as with any web request.
 - **Playing:** starting a game connects to that game's server.
 - **Adding a link:** checking a link fetches the page directly from your device to read its name and image.
+- **Update check (GitHub version only):** Once a day the app asks api.github.com whether a new version exists. GitHub sees your IP address. The Play Store version does not do this.
 - **Safe Browsing:** the game player uses Google Safe Browsing to detect dangerous pages; Android sends shortened hashes of addresses to Google.
 - **Google Play Games (if enabled):** unlocked TrueGames achievements are sent to Google Play Games when you are signed in there.
 

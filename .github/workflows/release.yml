@@ -1,0 +1,106 @@
+name: Release (GitHub/Obtainium)
+
+# Publishes a signed APK as a GitHub Release whenever version.txt holds a version that has no tag yet.
+# Release = push a new version.txt (with a matching section in CHANGELOG.md) to main.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   TG_KEYSTORE_B64       PKCS#12 keystore, base64 (alias "truegames")
+#   TG_KEYSTORE_PASSWORD  its password
+# Optional: TG_LEGAL_NAME, TG_CONTACT_EMAIL, TG_REPORT_EMAIL for the legal texts in the app.
+# Optional pin: .github/release-cert.sha256 holds the expected certificate SHA-256; a different key fails the run.
+
+on:
+  push:
+    branches: [main]
+    paths: [version.txt]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version bestimmen
+        id: v
+        run: |
+          v="$(tr -d '[:space:]' < version.txt)"
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::version.txt muss die Form 1.2.3 haben"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then
+            echo "v$v ist schon veröffentlicht – nichts zu tun."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.v.outputs.skip != 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.v.outputs.skip != 'true'
+      - uses: android-actions/setup-android@v3
+        if: steps.v.outputs.skip != 'true'
+        with:
+          packages: 'platforms;android-37.2 build-tools;37.0.0 platform-tools'
+
+      - name: Signaturschlüssel bereitstellen
+        if: steps.v.outputs.skip != 'true'
+        env:
+          KS_B64: ${{ secrets.TG_KEYSTORE_B64 }}
+          KS_PW: ${{ secrets.TG_KEYSTORE_PASSWORD }}
+        run: |
+          # No fallback: without the fixed key, updates could not be installed over the previous version.
+          [ -n "$KS_B64" ] && [ -n "$KS_PW" ] || { echo "::error::Secrets TG_KEYSTORE_B64 und TG_KEYSTORE_PASSWORD fehlen"; exit 1; }
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "TG_KEYSTORE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+
+      - name: Testen und bauen
+        if: steps.v.outputs.skip != 'true'
+        env:
+          TG_KEYSTORE_PASSWORD: ${{ secrets.TG_KEYSTORE_PASSWORD }}
+          LEGAL_NAME: ${{ secrets.TG_LEGAL_NAME }}
+          CONTACT_EMAIL: ${{ secrets.TG_CONTACT_EMAIL }}
+          REPORT_EMAIL: ${{ secrets.TG_REPORT_EMAIL }}
+        run: |
+          ./gradlew testGithubDebugUnitTest assembleGithubRelease \
+            -P"truegames.legalName=$LEGAL_NAME" -P"truegames.contactEmail=$CONTACT_EMAIL" -P"truegames.reportEmail=$REPORT_EMAIL"
+
+      - name: Signatur prüfen
+        if: steps.v.outputs.skip != 'true'
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          apk=app/build/outputs/apk/github/release/app-github-release.apk
+          [ -f "$apk" ] || { echo "::error::Signierte APK fehlt"; ls -R app/build/outputs/apk; exit 1; }
+          signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          "$signer" verify --verbose "$apk"
+          cert="$("$signer" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
+          echo "Zertifikat SHA-256: $cert"
+          if [ -f .github/release-cert.sha256 ]; then
+            want="$(tr -d '[:space:]:' < .github/release-cert.sha256 | tr 'A-F' 'a-f')"
+            [ "$cert" = "$want" ] || { echo "::error::Unerwarteter Signaturschlüssel ($cert)"; exit 1; }
+          fi
+          rm -f "$RUNNER_TEMP/release.p12"
+          cp "$apk" "TrueGames-$v.apk"
+          sha256sum "TrueGames-$v.apk" > "TrueGames-$v.apk.sha256"
+          echo "CERT=$cert" >> "$GITHUB_ENV"
+
+      - name: Release veröffentlichen
+        if: steps.v.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          awk -v v="$v" '$0 ~ "^## "v"( |$)" {f=1; next} /^## / {f=0} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "TrueGames $v" > notes.md
+          printf '\n---\nInstallation: APK herunterladen und öffnen, oder in Obtainium die Adresse dieses Repos eintragen.\nZertifikat SHA-256: `%s`\n' "$CERT" >> notes.md
+          gh release create "v$v" "TrueGames-$v.apk" "TrueGames-$v.apk.sha256" \
+            --target "$GITHUB_SHA" --title "TrueGames $v" --notes-file notes.md --latest

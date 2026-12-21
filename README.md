@@ -5,6 +5,25 @@
 Katalog und Launcher für kuratierte Web-, PWA- und Android-Spiele mit eigener Bibliothek.
 Spezifikation: `anforderungen_v3_2.md` im Konzept-Ordner. Katalogdaten: Repo `truegames-catalog`.
 
+## Installieren
+
+- **Direkt:** Unter [Releases](../../releases/latest) die Datei `TrueGames-x.y.z.apk` herunterladen, öffnen und
+  „Aus dieser Quelle installieren“ erlauben. Die App meldet neue Versionen selbst (einmal am Tag, nur ein Hinweis
+  mit Download-Link; sie installiert nichts allein).
+- **Obtainium:** In [Obtainium](https://github.com/ImranR98/Obtainium) „App hinzufügen“ und die Adresse dieses
+  Repos eintragen. Obtainium installiert neue Releases dann automatisch.
+- Die GitHub-Version heißt intern `io.github.byoernn.truegames.github` und läuft neben einer späteren
+  Play-Store-Version. Das Signatur-Zertifikat steht in jedem Release (SHA-256).
+
+## Release (GitHub)
+
+1. `CHANGELOG.md` um einen Abschnitt `## 1.2.3` ergänzen und `version.txt` auf `1.2.3` setzen.
+2. Nach `main` pushen. Der Workflow `release.yml` testet, baut, signiert und veröffentlicht Release und Tag `v1.2.3`.
+   Gibt es den Tag schon, passiert nichts.
+3. Secrets: `TG_KEYSTORE_B64` (PKCS#12, Alias `truegames`, Base64) und `TG_KEYSTORE_PASSWORD`. Optional
+   `TG_LEGAL_NAME`, `TG_CONTACT_EMAIL`, `TG_REPORT_EMAIL`. Der Schlüssel liegt nie im Repo.
+4. `.github/release-cert.sha256` legt das erwartete Zertifikat fest; ein anderer Schlüssel lässt den Lauf scheitern.
+
 ## Stand
 
 | Meilenstein | Inhalt | Status |
@@ -54,7 +73,9 @@ Screenshots entstehen ohne Emulator per Robolectric/Roborazzi: `./gradlew :app:r
 
 ## Varianten
 
-- Flavor `play`: Play-Store-Build ohne `REQUEST_INSTALL_PACKAGES`. Ein `full`-Flavor mit Installer folgt später.
+- Flavor `play`: Play-Store-Build ohne `REQUEST_INSTALL_PACKAGES` und ohne eigene Update-Prüfung.
+- Flavor `github` (`.github`): Release-APK für GitHub/Obtainium, signiert aus Secrets, mit täglichem Update-Hinweis.
+- Version aus `version.txt`; `versionCode` = Major·10000 + Minor·100 + Patch.
 - `debug` (`.debug`), `beta` (`.beta`, minifiziert, mit Debug-Schlüssel signiert, für den Closed Test) und `release`.
 - **Modus A** (privat, werbefrei): `release` enthält keine AdMob-ID und kein Ads-SDK. Die Aufgabe
   `verify<Variante>AdConfig` läuft vor jedem Build und bricht sonst ab. `debug` und `beta` dürfen nur

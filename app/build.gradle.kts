@@ -11,6 +11,15 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+// Version from version.txt (x.y.z). A new value there triggers the GitHub release workflow.
+val appVersion = rootProject.file("version.txt").readText().trim().also {
+    require(Regex("^\\d+\\.\\d+\\.\\d+$").matches(it)) { "version.txt muss die Form 1.2.3 haben, ist: $it" }
+}
+val appVersionCode = appVersion.split('.').map(String::toInt).let { (a, b, c) -> a * 10_000 + b * 100 + c }
+
+// Release signing only from the environment (CI secrets); never from files in the repo.
+val releaseKeystore = System.getenv("TG_KEYSTORE")?.takeIf { it.isNotBlank() }
+
 // Mode A (spec 8.0): private, no ads, no ads SDK in release. Switch only with an app update.
 val adModeSetting = AdMode.A_NO_ADS
 
@@ -23,8 +32,8 @@ android {
         applicationId = "io.github.byoernn.truegames"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "AD_MODE", "\"${adModeSetting.name}\"")
         manifestPlaceholders["admobAppId"] = ""
@@ -47,7 +56,26 @@ android {
     flavorDimensions += "dist"
     productFlavors {
         // play: Play-Store build without REQUEST_INSTALL_PACKAGES. A "full" flavor with installer follows later.
-        create("play") { dimension = "dist" }
+        create("play") {
+            dimension = "dist"
+            buildConfigField("String", "UPDATE_REPO", "\"\"") // Play updates the app; no own check (Play policy)
+        }
+        // github: APK on GitHub Releases (Obtainium). Own package so it never clashes with the Play build's signature.
+        create("github") {
+            dimension = "dist"
+            applicationIdSuffix = ".github"
+            // Daily check of GitHub's latest release; the APK is only offered as a browser download.
+            buildConfigField("String", "UPDATE_REPO", "\"byoernn/truegames-android\"")
+        }
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) create("release") {
+            storeFile = file(releaseKeystore)
+            storePassword = System.getenv("TG_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("TG_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "truegames"
+            keyPassword = System.getenv("TG_KEYSTORE_PASSWORD")
+        }
     }
 
     buildTypes {
@@ -61,6 +89,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             manifestPlaceholders["admobAppId"] = ""
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
         create("beta") {
             initWith(getByName("release"))
