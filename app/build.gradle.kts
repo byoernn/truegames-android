@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.baselineprofile)
+    alias(libs.plugins.roborazzi)
 }
 
 // Mode A (spec 8.0): private, no ads, no ads SDK in release. Switch only with an app update.
@@ -27,6 +28,11 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "AD_MODE", "\"${adModeSetting.name}\"")
         manifestPlaceholders["admobAppId"] = ""
+        // Catalog host and embedded public keys (spec 7.4/7.8). Empty: bundled catalog only.
+        // Set in ~/.gradle/gradle.properties or CI: truegames.catalogBaseUrl, truegames.catalogKeys, truegames.configKeys
+        buildConfigField("String", "CATALOG_BASE_URL", "\"${providers.gradleProperty("truegames.catalogBaseUrl").getOrElse("")}\"")
+        buildConfigField("String", "CATALOG_PUBLIC_KEYS", "\"${providers.gradleProperty("truegames.catalogKeys").getOrElse("")}\"")
+        buildConfigField("String", "CONFIG_PUBLIC_KEYS", "\"${providers.gradleProperty("truegames.configKeys").getOrElse("")}\"")
     }
 
     flavorDimensions += "dist"
@@ -125,12 +131,25 @@ dependencies {
     baselineProfile(project(":baselineprofile"))
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
+    implementation(libs.hilt.work)
+    ksp(libs.hilt.androidx.compiler)
+    implementation(libs.work.runtime)
+    implementation(libs.okhttp)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.okhttp)
+    implementation(libs.browser)
+    implementation(libs.kotlinx.coroutines.android)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
 }

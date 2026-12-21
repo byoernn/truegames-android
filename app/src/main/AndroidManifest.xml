@@ -32,6 +32,18 @@
         <!-- Mode A: empty in release, Google test ID in debug/beta (checked at build time). -->
         <meta-data android:name="io.github.byoernn.truegames.ADMOB_APP_ID" android:value="${admobAppId}" />
 
+        <!-- WorkManager on demand (spec 7.1): never initialised in the player process. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

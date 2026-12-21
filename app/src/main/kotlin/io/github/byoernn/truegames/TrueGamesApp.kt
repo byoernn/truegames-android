@@ -3,10 +3,16 @@ package io.github.byoernn.truegames
 import android.app.Application
 import android.os.Build
 import android.webkit.WebView
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+import io.github.byoernn.truegames.sync.CatalogRefreshWorker
+import javax.inject.Inject
 
 @HiltAndroidApp
-class TrueGamesApp : Application() {
+class TrueGamesApp : Application(), Configuration.Provider {
+
+    @Inject lateinit var workerFactory: HiltWorkerFactory
 
     lateinit var role: ProcessRole
         private set
@@ -20,7 +26,11 @@ class TrueGamesApp : Application() {
             WebView.setDataDirectorySuffix(ProcessRole.WEBVIEW_SUFFIX)
         }
         super.onCreate()
-        if (role == ProcessRole.PLAYER) return
-        // Main process only: catalog refresh, Room, DataStore, (mode B) ads init after first frame.
+        if (role != ProcessRole.MAIN) return
+        // Main process only. WorkManager is initialised on demand (startup initializer removed in the manifest).
+        CatalogRefreshWorker.schedule(this)
     }
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 }

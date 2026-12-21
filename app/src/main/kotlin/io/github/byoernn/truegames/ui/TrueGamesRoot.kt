@@ -1,12 +1,10 @@
 package io.github.byoernn.truegames.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -16,16 +14,23 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.byoernn.truegames.R
+import io.github.byoernn.truegames.model.CatalogEntry
+import io.github.byoernn.truegames.ui.detail.DetailScreen
+import io.github.byoernn.truegames.ui.discover.DiscoverScreen
+import io.github.byoernn.truegames.ui.library.LibraryPlaceholder
+import io.github.byoernn.truegames.ui.search.SearchScreen
+import io.github.byoernn.truegames.ui.settings.SettingsScreen
 
 /** Bottom tabs and routes per spec appendix B. */
 enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector) {
@@ -36,10 +41,15 @@ enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVect
 }
 
 @Composable
-fun TrueGamesRoot() {
+fun TrueGamesRoot(onPlay: (CatalogEntry) -> Unit) {
     val nav = rememberNavController()
+    val vm: CatalogViewModel = hiltViewModel()
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
+    val openDetail: (String) -> Unit = { nav.navigate("detail/$it") }
+
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -61,14 +71,13 @@ fun TrueGamesRoot() {
         },
     ) { padding ->
         NavHost(nav, startDestination = Tab.DISCOVER.route, modifier = Modifier.padding(padding)) {
-            Tab.entries.forEach { tab ->
-                composable(tab.route) { Placeholder(stringResource(tab.label)) }
+            composable(Tab.DISCOVER.route) { DiscoverScreen(ui, vm::selectCategory, openDetail) }
+            composable(Tab.LIBRARY.route) { LibraryPlaceholder() }
+            composable(Tab.SEARCH.route) { SearchScreen(ui, openDetail) }
+            composable(Tab.SETTINGS.route) { SettingsScreen(ui, refreshing, vm::refreshNow) }
+            composable("detail/{catalogId}") { entry ->
+                DetailScreen(ui, entry.arguments?.getString("catalogId").orEmpty(), onBack = { nav.popBackStack() }, onPlay = onPlay)
             }
         }
     }
-}
-
-@Composable
-private fun Placeholder(title: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(title) }
 }

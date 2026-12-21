@@ -5,4 +5,66 @@
     <string name="tab_library">Library</string>
     <string name="tab_search">Search</string>
     <string name="tab_settings">Settings</string>
+
+    <string name="offline_chip">Offline</string>
+    <string name="stand">As of %1$s</string>
+    <string name="needs_internet">Needs internet</string>
+    <string name="all_categories">All</string>
+    <string name="rail_new">New</string>
+    <string name="rail_short_offline">Quick &amp; offline</string>
+    <string name="empty_category">Nothing here yet – more soon.</string>
+    <string name="hero_label">Game of the week</string>
+    <string name="cover_desc">Cover image of %1$s</string>
+    <string name="screenshot_desc">Screenshot %1$d of %2$s</string>
+
+    <string name="badge_no_purchases">No purchases</string>
+    <string name="seal_checked">No in-game purchases – checked %1$s</string>
+    <string name="badge_no_ads">No ads in the game</string>
+    <string name="badge_offline">Playable offline</string>
+    <string name="badge_usk">USK %1$d</string>
+    <string name="duration_min">%1$d min</string>
+    <string name="orientation_portrait">Portrait</string>
+    <string name="orientation_landscape">Landscape</string>
+    <string name="orientation_any">Portrait and landscape</string>
+    <string name="type_web">Web</string>
+    <string name="type_pwa">PWA</string>
+    <string name="type_android">Android</string>
+    <string name="coming_soon">Soon</string>
+
+    <string name="by_truegames">By the TrueGames developer</string>
+    <string name="developer_by">by %1$s</string>
+    <string name="cta_play">Play</string>
+    <string name="cta_play_store">Open in Play Store</string>
+    <string name="cta_open">Open</string>
+    <string name="seal_explain_title">Checked: no purchases</string>
+    <string name="seal_explain">We check every game before adding it and regularly afterwards. Games can change – if you find purchases, please report it. We remove the seal until it is resolved.</string>
+    <string name="ok">OK</string>
+    <string name="save_info_title">Progress</string>
+    <string name="license">License: %1$s</string>
+    <string name="license_permission">With the developer\'s permission</string>
+    <string name="source">View source code</string>
+    <string name="share">Share</string>
+    <string name="share_text">%1$s – via TrueGames\n%2$s</string>
+    <string name="back">Back</string>
+    <string name="not_found">This entry is no longer in the catalog.</string>
+    <string name="removed_hint">No longer in the catalog. Still starts, but is no longer checked.</string>
+    <string name="under_review">Being checked right now. The seal is hidden until then.</string>
+
+    <string name="search_hint">Search games</string>
+    <string name="search_empty">No results.</string>
+    <string name="library_empty">Your library comes in the next step.</string>
+
+    <string name="settings_promise_title">Our promise</string>
+    <string name="settings_promise">No ads, no purchases, no demo versions. TrueGames is a private, non-profit project.</string>
+    <string name="settings_catalog">Catalog</string>
+    <string name="catalog_version">As of %1$s · %2$s</string>
+    <string name="source_bundled">built in</string>
+    <string name="source_cache">saved</string>
+    <string name="source_network">up to date</string>
+    <string name="catalog_refresh">Update now</string>
+    <string name="refresh_ok">The catalog is up to date.</string>
+    <string name="refresh_updated">Catalog updated.</string>
+    <string name="refresh_failed">Cannot update right now.</string>
+    <string name="refresh_disabled">The online catalog is not set up yet.</string>
+    <string name="app_version">App version %1$s</string>
 </resources>

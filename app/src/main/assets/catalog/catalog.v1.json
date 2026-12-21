@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 0,
+  "generatedAt": "2026-12-21T14:04:58Z",
+  "expiresAt": "2027-01-20T14:04:58Z",
+  "minAppVersionCode": 1,
+  "categories": [
+    {
+      "id": "arcade",
+      "title": {
+        "de": "Arcade",
+        "en": "Arcade"
+      }
+    },
+    {
+      "id": "denken",
+      "title": {
+        "de": "Denken & Puzzle",
+        "en": "Puzzle"
+      }
+    },
+    {
+      "id": "strategie",
+      "title": {
+        "de": "Strategie",
+        "en": "Strategy"
+      }
+    }
+  ],
+  "entries": [
+    {
+      "id": "querschlaeger",
+      "status": "active",
+      "type": "pwa",
+      "title": {
+        "de": "Querschläger",
+        "en": "Ricochet"
+      },
+      "description": {
+        "de": "Endlos-Weltraum-Shooter mit Abpraller-Schüssen, mit einer Hand spielbar. Daumen unter das Schiff halten und ziehen: Es feuert wie eine Steinschleuder in die Gegenrichtung. Geschosse prallen an den Wänden ab, so triffst du Gegner hinter Trümmern und Schilden über Winkel.",
+        "en": "Endless one-handed space shooter with ricochet shots. Hold your thumb below the ship and pull: it fires like a slingshot in the opposite direction. Shots bounce off the walls, so you can hit enemies behind debris and shields at an angle."
+      },
+      "tags": {
+        "de": [
+          "Einhändig",
+          "Endlos",
+          "Weltraum"
+        ],
+        "en": [
+          "One-handed",
+          "Endless",
+          "Space"
+        ]
+      },
+      "categories": [
+        "arcade"
+      ],
+      "developer": {
+        "name": "byoernn",
+        "url": "https://github.com/byoernn"
+      },
+      "isOwnTitle": true,
+      "icon": "assets/querschlaeger/icon-512.webp",
+      "cover": "assets/querschlaeger/cover.webp",
+      "screenshots": [
+        "assets/querschlaeger/1.webp",
+        "assets/querschlaeger/2.webp"
+      ],
+      "ageRating": {
+        "usk": 6
+      },
+      "durationMin": 6,
+      "orientation": "portrait",
+      "offline": true,
+      "inGameAds": false,
+      "iapCheckedAt": "2026-12-21",
+      "iapCheckedVersion": "1bdd244",
+      "license": null,
+      "permissionRef": null,
+      "sourceUrl": "https://github.com/byoernn/querschlaeger-space-shooter",
+      "hostedBy": "self",
+      "featured": true,
+      "addedAt": "2026-12-21",
+      "web": {
+        "url": "https://byoernn.github.io/querschlaeger-space-shooter/",
+        "allowedHosts": [
+          "byoernn.github.io"
+        ],
+        "storageProfile": "entry-querschlaeger"
+      },
+      "android": null,
+      "saveInfo": {
+        "de": "Spielstand nur auf diesem Gerät (im Spiel gespeichert, nicht in TrueGames).",
+        "en": "Progress is stored on this device only (saved by the game, not by TrueGames)."
+      },
+      "hasDemoOrLite": false,
+      "truegamesProgress": true
+    },
+    {
+      "id": "stack-td",
+      "status": "active",
+      "type": "pwa",
+      "title": {
+        "de": "Stack & Siege",
+        "en": "Stack & Siege"
+      },
+      "description": {
+        "de": "Dark-Fantasy-Tower-Defense trifft Kartenspiel: Baue Türme auf Runensockeln, lade deinen Stack mit Monstern und Zaubern und schick die Welle gegen die feindliche Burg. Story mit acht Kapiteln, Feldzug gegen die KI in vier Stufen und eine endlose Belagerung.",
+        "en": "Dark fantasy tower defense meets card game: build towers on rune sockets, load your stack with monsters and spells and send the wave against the enemy castle. Eight-chapter story, a campaign against the AI in four tiers and an endless siege."
+      },
+      "tags": {
+        "de": [
+          "Tower Defense",
+          "Karten",
+          "Story"
+        ],
+        "en": [
+          "Tower defense",
+          "Cards",
+          "Story"
+        ]
+      },
+      "categories": [
+        "strategie"
+      ],
+      "developer": {
+        "name": "byoernn",
+        "url": "https://github.com/byoernn"
+      },
+      "isOwnTitle": true,
+      "icon": "assets/stack-td/icon-512.webp",
+      "cover": "assets/stack-td/cover.webp",
+      "screenshots": [
+        "assets/stack-td/1.webp",
+        "assets/stack-td/2.webp"
+      ],
+      "ageRating": {
+        "usk": 12
+      },
+      "durationMin": 15,
+      "orientation": "any",
+      "offline": true,
+      "inGameAds": false,
+      "iapCheckedAt": "2026-12-21",
+      "iapCheckedVersion": "3536f56",
+      "license": null,
+      "permissionRef": null,
+      "sourceUrl": "https://github.com/byoernn/stack-td",
+      "hostedBy": "self",
+      "featured": false,
+      "addedAt": "2026-12-21",
+      "web": {
+        "url": "https://byoernn.github.io/stack-td/",
+        "allowedHosts": [
+          "byoernn.github.io"
+        ],
+        "storageProfile": "entry-stack-td"
+      },
+      "android": null,
+      "saveInfo": {
+        "de": "Spielstand nur auf diesem Gerät (im Spiel gespeichert, nicht in TrueGames).",
+        "en": "Progress is stored on this device only (saved by the game, not by TrueGames)."
+      },
+      "hasDemoOrLite": false,
+      "truegamesProgress": false
+    }
+  ]
+}

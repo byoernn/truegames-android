@@ -10,8 +10,25 @@ Spezifikation: `anforderungen_v3_2.md` im Konzept-Ordner. Katalogdaten: Repo `tr
 | Meilenstein | Inhalt | Status |
 |---|---|---|
 | M0 | Gradle-Projekt, Module, Varianten, Werbe-ID-Prüfung, Prozessweiche, Baseline-Profile-Gerüst, CI | ✓ |
-| M1 | Katalog laden und prüfen (Signatur, Version, Ablauf), Entdecken, Spieldetail | in Arbeit |
+| M1 | Katalog laden und prüfen (Signatur, Version, Ablauf), Entdecken, Spieldetail, Suche | ✓ |
 | M2 | Player (WebView in `:player`), `LaunchActivity`, Shortcuts | offen |
+
+<p>
+<img src="docs/screenshots/discover.webp" width="200" alt="Entdecken">
+<img src="docs/screenshots/detail-querschlaeger.webp" width="200" alt="Spieldetail">
+<img src="docs/screenshots/discover-offline.webp" width="200" alt="Entdecken offline">
+</p>
+
+Screenshots entstehen ohne Emulator per Robolectric/Roborazzi: `./gradlew :app:recordRoborazziPlayDebug`.
+
+## Katalog
+
+- Mitgeliefert: `app/src/main/assets/catalog/` (Version 0), aktualisieren mit `scripts/sync-catalog.sh ../truegames-catalog`.
+  Das Skript kopiert auch die signierten Testvektoren nach `core/data/src/test/resources/vectors`.
+- Online: Gradle-Properties `truegames.catalogBaseUrl`, `truegames.catalogKeys` (aktiv,reserve) und
+  `truegames.configKeys`. Ohne sie zeigt die App nur den mitgelieferten Katalog.
+- Abruf beim Start, wenn der Cache älter als 6 h ist, täglich per WorkManager und über „Jetzt aktualisieren“.
+  Ein Katalog wird nur mit gültiger Signatur und höherer Version übernommen. Der Cache wird bei jedem Start neu geprüft.
 
 ## Aufbau
 
