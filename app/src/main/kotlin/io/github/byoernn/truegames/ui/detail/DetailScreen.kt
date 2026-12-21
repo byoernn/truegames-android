@@ -70,7 +70,7 @@ import io.github.byoernn.truegames.ui.common.typeLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailScreen(ui: CatalogUi, entryId: String, onBack: () -> Unit, onPlay: (CatalogEntry) -> Unit) {
+fun DetailScreen(ui: CatalogUi, entryId: String, onBack: () -> Unit, onPlay: (CatalogEntry) -> Unit, watchlisted: Boolean = false, onWatchlist: (CatalogEntry) -> Unit = {}) {
     val entry = ui.entry(entryId)
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
@@ -89,13 +89,13 @@ fun DetailScreen(ui: CatalogUi, entryId: String, onBack: () -> Unit, onPlay: (Ca
             Text(stringResource(R.string.not_found), modifier = Modifier.padding(16.dp))
             return
         }
-        DetailContent(entry, ui, onPlay)
+        DetailContent(entry, ui, onPlay, watchlisted, onWatchlist)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DetailContent(entry: CatalogEntry, ui: CatalogUi, onPlay: (CatalogEntry) -> Unit) {
+private fun DetailContent(entry: CatalogEntry, ui: CatalogUi, onPlay: (CatalogEntry) -> Unit, watchlisted: Boolean, onWatchlist: (CatalogEntry) -> Unit) {
     val context = LocalContext.current
     val lang = ui.lang
     val title = entry.title.get(lang)
@@ -146,9 +146,11 @@ private fun DetailContent(entry: CatalogEntry, ui: CatalogUi, onPlay: (CatalogEn
             Column(Modifier.padding(horizontal = 16.dp)) {
                 when {
                     entry.status == EntryStatus.COMING_SOON ->
-                        OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.coming_soon)) }
+                        OutlinedButton(onClick = { onWatchlist(entry) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(stringResource(if (watchlisted) R.string.watchlisted else R.string.watchlist_add))
+                        }
                     entry.type == EntryType.ANDROID && installed ->
-                        Button(onClick = { openApp(context, entry.android!!.packageName) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cta_open)) }
+                        Button(onClick = { onPlay(entry) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cta_open)) }
                     entry.type == EntryType.ANDROID ->
                         Button(onClick = { openPlayStore(context, entry.android!!.packageName, entry.android!!.playUrl) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cta_play_store)) }
                     else ->
@@ -209,9 +211,6 @@ private fun Badge(text: String, onClick: (() -> Unit)? = null) {
 private fun isInstalled(context: Context, pkg: String): Boolean =
     runCatching { context.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
 
-private fun openApp(context: Context, pkg: String) {
-    context.packageManager.getLaunchIntentForPackage(pkg)?.let { context.startActivity(it) }
-}
 
 private fun openPlayStore(context: Context, pkg: String, playUrl: String) {
     try {

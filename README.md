@@ -11,12 +11,16 @@ Spezifikation: `anforderungen_v3_2.md` im Konzept-Ordner. Katalogdaten: Repo `tr
 |---|---|---|
 | M0 | Gradle-Projekt, Module, Varianten, Werbe-ID-Prüfung, Prozessweiche, Baseline-Profile-Gerüst, CI | ✓ |
 | M1 | Katalog laden und prüfen (Signatur, Version, Ablauf), Entdecken, Spieldetail, Suche | ✓ |
-| M2 | Player (WebView in `:player`), `LaunchActivity`, Shortcuts | offen |
+| M2 | Player (WebView in `:player`, gehärtet, Profil je Spiel), `LaunchActivity`, Deep Link `truegames://play/{id}` | ✓ |
+| M3 | Bibliothek (Room), Link und App hinzufügen, Teilen-Intent, Suche über Bibliothek und Katalog, Shortcuts, Export/Import | ✓ |
 
 <p>
 <img src="docs/screenshots/discover.webp" width="200" alt="Entdecken">
 <img src="docs/screenshots/detail-querschlaeger.webp" width="200" alt="Spieldetail">
 <img src="docs/screenshots/discover-offline.webp" width="200" alt="Entdecken offline">
+<img src="docs/screenshots/library.webp" width="200" alt="Bibliothek">
+<img src="docs/screenshots/search-results.webp" width="200" alt="Suche">
+<img src="docs/screenshots/add-link.webp" width="200" alt="Link hinzufügen">
 </p>
 
 Screenshots entstehen ohne Emulator per Robolectric/Roborazzi: `./gradlew :app:recordRoborazziPlayDebug`.
@@ -68,3 +72,13 @@ Voraussetzungen: JDK 21, Android SDK mit `platforms;android-37.2` und `build-too
 - Öffentliche Katalog- und Config-Schlüssel einbetten (`CATALOG_PUBLIC_KEYS`, siehe `app/build.gradle.kts`).
   Ohne Schlüssel nimmt die App nur den gebündelten Katalog an.
 - Upload-Schlüssel erzeugen und **nie** ins Repo legen (`.gitignore` schließt `*.jks` und `keystore.properties` aus).
+
+## Daten auf dem Gerät
+
+| Datei | Inhalt | Auto-Backup |
+|---|---|---|
+| `library.db` | Katalog- und Link-Einträge, Sitzungen, letzte gültige Fortschrittsdatei | ja |
+| `device.db` | Apps, die der Nutzer hinzugefügt hat | **nein** (die App-Liste verlässt das Gerät nicht) |
+| `files/catalog/` | geprüfter Katalog-Cache | nein |
+
+Das Room-Schema liegt unter `core/data/schemas/`. Der Export (Einstellungen → Daten) enthält keine Spielstände und Apps nur auf Wunsch.

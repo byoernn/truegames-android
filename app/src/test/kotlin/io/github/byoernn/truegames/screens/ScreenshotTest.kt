@@ -18,6 +18,22 @@ import io.github.byoernn.truegames.ui.search.SearchScreen
 import io.github.byoernn.truegames.ui.settings.SettingsScreen
 import io.github.byoernn.truegames.data.catalog.RefreshResult
 import io.github.byoernn.truegames.ui.theme.TrueGamesTheme
+import io.github.byoernn.truegames.data.library.EntrySource
+import io.github.byoernn.truegames.data.library.GameProgressRow
+import io.github.byoernn.truegames.data.library.LibraryEntry
+import io.github.byoernn.truegames.data.library.LibraryState
+import io.github.byoernn.truegames.data.library.LibraryType
+import io.github.byoernn.truegames.ui.add.AddAppScreen
+import io.github.byoernn.truegames.ui.add.AddLinkScreen
+import io.github.byoernn.truegames.ui.add.InstalledApp
+import io.github.byoernn.truegames.ui.add.LinkForm
+import io.github.byoernn.truegames.ui.add.LinkPhase
+import io.github.byoernn.truegames.ui.library.LibraryActions
+import io.github.byoernn.truegames.ui.library.LibraryFilter
+import io.github.byoernn.truegames.ui.library.LibraryScreen
+import io.github.byoernn.truegames.ui.library.LibrarySelection
+import io.github.byoernn.truegames.ui.library.LibrarySort
+import io.github.byoernn.truegames.ui.library.LibraryUi
 import kotlinx.coroutines.Dispatchers
 import org.junit.Before
 import org.junit.Rule
@@ -35,7 +51,7 @@ import java.time.Instant
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w411dp-h891dp-night-xxhdpi")
+@Config(sdk = [35], qualifiers = "de-w411dp-h891dp-night-xxhdpi")
 class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
@@ -64,6 +80,51 @@ class ScreenshotTest {
     @Test fun discover() = shot("discover") { DiscoverScreen(ui(), {}, {}) }
     @Test fun discoverOffline() = shot("discover-offline") { DiscoverScreen(ui(online = false), {}, {}) }
     @Test fun detail() = shot("detail-querschlaeger") { DetailScreen(ui(), "querschlaeger", {}, {}) }
-    @Test fun search() = shot("search") { SearchScreen(ui(), {}) }
-    @Test fun settings() = shot("settings") { SettingsScreen(ui(), false) { RefreshResult.Skipped } }
+    @Test fun search() = shot("search") { SearchScreen(ui(), emptyList(), { null }, {}, {}, {}) }
+
+    private fun icon(id: String) = ui().state.catalog.entries.first { it.id == id }.icon
+
+    private fun libraryEntries(): List<LibraryEntry> {
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        return listOf(
+            LibraryEntry("cat-querschlaeger", "querschlaeger", EntrySource.CATALOG, LibraryType.WEB, "Querschläger", icon("querschlaeger"),
+                addedAt = now - 9 * day, lastPlayedAt = now - 3_600_000, totalActiveMs = 47 * 60_000, launchCount = 6, isFavorite = true),
+            LibraryEntry("cat-stack-td", "stack-td", EntrySource.CATALOG, LibraryType.WEB, "Stack & Siege", icon("stack-td"),
+                addedAt = now - 5 * day, lastPlayedAt = now - 2 * day, totalActiveMs = 125 * 60_000, launchCount = 4),
+            LibraryEntry("url-1", null, EntrySource.USER_URL, LibraryType.PWA, "Mein Sudoku", url = "https://example.org/sudoku", addedAt = now - day),
+            LibraryEntry("app-1", null, EntrySource.USER_APP, LibraryType.ANDROID, "Schach", packageName = "com.example.chess",
+                addedAt = now - 2 * day, state = LibraryState.NOT_INSTALLED),
+        )
+    }
+
+    private fun libraryUi(): LibraryUi {
+        val all = libraryEntries()
+        val state = ui().state
+        return LibraryUi(loaded = true, total = all.size, continuePlaying = LibrarySelection.continuePlaying(all),
+            items = LibrarySelection.apply(all, LibraryFilter.ALL, LibrarySort.LAST_PLAYED),
+            progress = mapOf("cat-querschlaeger" to GameProgressRow("cat-querschlaeger", "{}", 4, 12, 0)),
+            iconUrl = { e -> e.iconUri?.let { if (e.source == EntrySource.CATALOG) state.imageUrl(it) else null } })
+    }
+
+    private val noActions = LibraryActions({}, {}, {}, {}, {}, {})
+
+    @Test fun library() = shot("library") { LibraryScreen(libraryUi(), noActions, {}, {}, { _, _ -> }, {}, {}, {}) }
+    @Test fun libraryEmpty() = shot("library-empty") { LibraryScreen(LibraryUi(loaded = true), noActions, {}, {}, { _, _ -> }, {}, {}, {}) }
+    @Test fun searchResults() = shot("search-results") {
+        SearchScreen(ui(), libraryEntries(), libraryUi().iconUrl, {}, {}, {}, initialQuery = "s")
+    }
+    @Test fun addLink() = shot("add-link") {
+        AddLinkScreen(
+            LinkForm(url = "https://example.org/sudoku/", name = "Sudoku", phase = LinkPhase.MANIFEST, type = LibraryType.PWA),
+            "de", {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+        )
+    }
+    @Test fun addApp() = shot("add-app") {
+        AddAppScreen(listOf(
+            InstalledApp("a.chess", "Schach", true, false), InstalledApp("a.sudoku", "Sudoku Klassik", true, true),
+            InstalledApp("a.notes", "Notizen", false, false),
+        ), {}, {})
+    }
+    @Test fun settings() = shot("settings") { SettingsScreen(ui(), false, onRefresh = { RefreshResult.Skipped }) }
 }

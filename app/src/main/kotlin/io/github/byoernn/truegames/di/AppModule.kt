@@ -9,7 +9,10 @@ import dagger.hilt.components.SingletonComponent
 import io.github.byoernn.truegames.BuildConfig
 import io.github.byoernn.truegames.data.catalog.CatalogRepository
 import io.github.byoernn.truegames.data.catalog.CatalogSettings
-import io.github.byoernn.truegames.data.session.SessionRecorder
+import io.github.byoernn.truegames.data.library.DeviceDatabase
+import io.github.byoernn.truegames.data.library.LibraryDatabase
+import io.github.byoernn.truegames.data.library.LibraryRepository
+import io.github.byoernn.truegames.data.library.LinkInspector
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import java.io.File
@@ -37,7 +40,11 @@ object AppModule {
     )
 
     @Provides @Singleton
-    fun sessionRecorder(@ApplicationContext context: Context) = SessionRecorder(File(context.filesDir, "sessions"))
+    fun libraryRepository(@ApplicationContext context: Context) =
+        LibraryRepository(LibraryDatabase.open(context), DeviceDatabase.open(context))
+
+    @Provides @Singleton
+    fun linkInspector(http: OkHttpClient) = LinkInspector(http)
 
     @Provides @Singleton
     fun catalogRepository(@ApplicationContext context: Context, http: OkHttpClient, settings: CatalogSettings) =

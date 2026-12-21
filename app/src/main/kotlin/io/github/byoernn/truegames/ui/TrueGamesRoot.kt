@@ -1,5 +1,6 @@
 package io.github.byoernn.truegames.ui
 
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -13,6 +14,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -20,16 +22,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import io.github.byoernn.truegames.R
-import io.github.byoernn.truegames.model.CatalogEntry
+import io.github.byoernn.truegames.data.library.LaunchOrigin
+import io.github.byoernn.truegames.data.library.LibraryEntry
+import io.github.byoernn.truegames.ui.add.AddAppScreen
+import io.github.byoernn.truegames.ui.add.AddAppViewModel
+import io.github.byoernn.truegames.ui.add.AddLinkScreen
+import io.github.byoernn.truegames.ui.add.AddLinkViewModel
 import io.github.byoernn.truegames.ui.detail.DetailScreen
 import io.github.byoernn.truegames.ui.discover.DiscoverScreen
-import io.github.byoernn.truegames.ui.library.LibraryPlaceholder
+import io.github.byoernn.truegames.ui.library.LibraryActions
+import io.github.byoernn.truegames.ui.library.LibraryRoute
+import io.github.byoernn.truegames.ui.library.LibraryViewModel
 import io.github.byoernn.truegames.ui.search.SearchScreen
+import io.github.byoernn.truegames.ui.settings.DataCard
+import io.github.byoernn.truegames.ui.settings.DataViewModel
 import io.github.byoernn.truegames.ui.settings.SettingsScreen
 
 /** Bottom tabs and routes per spec appendix B. */
@@ -40,15 +54,34 @@ enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVect
     SETTINGS("settings", R.string.tab_settings, Icons.Filled.Settings),
 }
 
+private fun NavHostController.tab(route: String) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+/**
+ * @param onLaunch starts a catalog id or library id through LaunchActivity.
+ * @param sharedText text from a share intent (FR-6.1); opens "add link" once.
+ */
 @Composable
-fun TrueGamesRoot(onPlay: (CatalogEntry) -> Unit) {
+fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? = null, onSharedConsumed: () -> Unit = {}) {
     val nav = rememberNavController()
     val vm: CatalogViewModel = hiltViewModel()
+    val libraryVm: LibraryViewModel = hiltViewModel()
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val libraryUi by libraryVm.ui.collectAsStateWithLifecycle()
+    val libraryAll by libraryVm.all.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
     val openDetail: (String) -> Unit = { nav.navigate("detail/$it") }
+    val addLink: (String) -> Unit = { url -> nav.navigate("add/link?url=" + Uri.encode(url)) }
+    val playLibrary: (LibraryEntry) -> Unit = { onLaunch(it.id, LaunchOrigin.LIBRARY) }
+
+    LaunchedEffect(sharedText) {
+        if (!sharedText.isNullOrBlank()) { addLink(sharedText); onSharedConsumed() }
+    }
 
     Scaffold(
         bottomBar = {
@@ -56,13 +89,7 @@ fun TrueGamesRoot(onPlay: (CatalogEntry) -> Unit) {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = current == tab.route,
-                        onClick = {
-                            nav.navigate(tab.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { nav.tab(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = null) },
                         label = { Text(stringResource(tab.label)) },
                     )
@@ -72,12 +99,57 @@ fun TrueGamesRoot(onPlay: (CatalogEntry) -> Unit) {
     ) { padding ->
         NavHost(nav, startDestination = Tab.DISCOVER.route, modifier = Modifier.padding(padding)) {
             composable(Tab.DISCOVER.route) { DiscoverScreen(ui, vm::selectCategory, openDetail) }
-            composable(Tab.LIBRARY.route) { LibraryPlaceholder() }
-            composable(Tab.SEARCH.route) { SearchScreen(ui, openDetail) }
-            composable(Tab.SETTINGS.route) { SettingsScreen(ui, refreshing, vm::refreshNow) }
+            composable(Tab.LIBRARY.route) {
+                LibraryRoute(libraryVm, libraryUi, LibraryActions(
+                    play = playLibrary,
+                    edit = { nav.navigate("entry/${it.id}/edit") },
+                    addLink = { addLink("") },
+                    addApp = { nav.navigate("add/app") },
+                    discover = { nav.tab(Tab.DISCOVER.route) },
+                    openCatalogDetail = openDetail,
+                ))
+            }
+            composable(Tab.SEARCH.route) {
+                SearchScreen(ui, libraryAll, libraryUi.iconUrl, openDetail, onPlay = { onLaunch(it.id, LaunchOrigin.SEARCH) }, onAddLink = addLink)
+            }
+            composable(Tab.SETTINGS.route) {
+                val dataVm: DataViewModel = hiltViewModel()
+                SettingsScreen(ui, refreshing, vm::refreshNow, data = { DataCard(dataVm) })
+            }
             composable("detail/{catalogId}") { entry ->
-                DetailScreen(ui, entry.arguments?.getString("catalogId").orEmpty(), onBack = { nav.popBackStack() }, onPlay = onPlay)
+                val id = entry.arguments?.getString("catalogId").orEmpty()
+                DetailScreen(
+                    ui, id, onBack = { nav.popBackStack() },
+                    onPlay = { onLaunch(it.id, LaunchOrigin.CATALOG) },
+                    watchlisted = libraryAll.any { it.catalogId == id && it.isWatchlisted },
+                    onWatchlist = libraryVm::toggleWatchlist,
+                )
+            }
+            composable("add/link?url={url}", arguments = listOf(navArgument("url") { type = NavType.StringType; defaultValue = "" })) {
+                LinkRoute(ui.lang, onBack = { nav.popBackStack() }, onOpenCatalog = { id -> nav.popBackStack(); openDetail(id) })
+            }
+            composable("entry/{entryId}/edit") {
+                LinkRoute(ui.lang, onBack = { nav.popBackStack() }, onOpenCatalog = openDetail)
+            }
+            composable("add/app") {
+                val addVm: AddAppViewModel = hiltViewModel()
+                val apps by addVm.apps.collectAsStateWithLifecycle()
+                val done by addVm.done.collectAsStateWithLifecycle()
+                LaunchedEffect(done) { if (done) nav.popBackStack() }
+                AddAppScreen(apps, onAdd = { addVm.add(it) }, onBack = { nav.popBackStack() })
             }
         }
     }
+}
+
+@Composable
+private fun LinkRoute(lang: String, onBack: () -> Unit, onOpenCatalog: (String) -> Unit) {
+    val vm: AddLinkViewModel = hiltViewModel()
+    val form by vm.form.collectAsStateWithLifecycle()
+    AddLinkScreen(
+        form, lang,
+        onUrl = vm::setUrl, onName = vm::setName, onOpenMode = vm::setOpenMode, onOrientation = vm::setOrientation,
+        onInspect = vm::inspect, onCancel = vm::cancel, onSave = vm::save, onRemove = { vm.remove() },
+        onOpenCatalog = onOpenCatalog, onBack = onBack,
+    )
 }

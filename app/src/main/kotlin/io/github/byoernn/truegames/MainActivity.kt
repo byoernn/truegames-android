@@ -1,24 +1,41 @@
 package io.github.byoernn.truegames
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.mutableStateOf
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.byoernn.truegames.ui.TrueGamesRoot
-import io.github.byoernn.truegames.data.session.LaunchOrigin
 import io.github.byoernn.truegames.launch.LaunchActivity
+import io.github.byoernn.truegames.ui.TrueGamesRoot
 import io.github.byoernn.truegames.ui.theme.TrueGamesTheme
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    /** Text from "Teilen" in a browser (FR-6.1); consumed once by the UI. */
+    private val shared = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) shared.value = sharedText(intent)
         setContent {
             TrueGamesTheme {
-                TrueGamesRoot(onPlay = { entry -> startActivity(LaunchActivity.intent(this, entry.id, LaunchOrigin.CATALOG)) })
+                TrueGamesRoot(
+                    onLaunch = { id, origin -> startActivity(LaunchActivity.intent(this, id, origin)) },
+                    sharedText = shared.value,
+                    onSharedConsumed = { shared.value = null },
+                )
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        sharedText(intent)?.let { shared.value = it }
+    }
+
+    private fun sharedText(intent: Intent?): String? =
+        intent?.takeIf { it.action == Intent.ACTION_SEND && it.type?.startsWith("text/") == true }?.getStringExtra(Intent.EXTRA_TEXT)
 }

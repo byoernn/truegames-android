@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- device.db is deliberately not listed (FR-7). -->
 <full-backup-content>
     <include domain="database" path="library.db" />
     <include domain="sharedpref" path="." />

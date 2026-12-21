@@ -25,5 +25,7 @@ object Vectors {
     fun bytes(name: String): ByteArray =
         requireNotNull(javaClass.getResourceAsStream("/vectors/$name")) { "Vektor $name fehlt" }.use { it.readBytes() }
     fun text(name: String?): String? = name?.let { bytes(it).decodeToString() }
+    fun validCatalog(): io.github.byoernn.truegames.model.Catalog =
+        io.github.byoernn.truegames.data.catalog.CatalogJson.decodeFromString(io.github.byoernn.truegames.model.Catalog.serializer(), text("catalog-valid.json")!!)
     val manifest: VectorManifest by lazy { json.decodeFromString(VectorManifest.serializer(), bytes("manifest.json").decodeToString()) }
 }

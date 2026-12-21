@@ -1,6 +1,15 @@
 package io.github.byoernn.truegames.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -30,7 +39,7 @@ import io.github.byoernn.truegames.ui.common.dayDate
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(ui: CatalogUi, refreshing: Boolean, onRefresh: suspend () -> RefreshResult) {
+fun SettingsScreen(ui: CatalogUi, refreshing: Boolean, onRefresh: suspend () -> RefreshResult, data: @Composable () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -64,6 +73,36 @@ fun SettingsScreen(ui: CatalogUi, refreshing: Boolean, onRefresh: suspend () -> 
                 message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
             }
         }
+        data()
         Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** FR-11.3: export without game data; Android entries only if chosen. */
+@Composable
+fun DataCard(vm: DataViewModel) {
+    val message by vm.message.collectAsStateWithLifecycle()
+    var includeApps by remember { mutableStateOf(false) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let { vm.export(it, includeApps) }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::import) }
+    Card {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.settings_data), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.export_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                Modifier.fillMaxWidth().toggleable(value = includeApps, role = Role.Switch, onValueChange = { includeApps = it }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.export_include_apps), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Switch(checked = includeApps, onCheckedChange = null)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { exportLauncher.launch("truegames-bibliothek.json") }) { Text(stringResource(R.string.export)) }
+                OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text(stringResource(R.string.import_)) }
+            }
+            message?.let { m -> Text(stringResource(m.res, *m.args.toTypedArray()), style = MaterialTheme.typography.bodySmall) }
+        }
     }
 }

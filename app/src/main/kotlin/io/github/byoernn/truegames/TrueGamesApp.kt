@@ -6,6 +6,7 @@ import android.webkit.WebView
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+import io.github.byoernn.truegames.library.LibrarySync
 import io.github.byoernn.truegames.sync.CatalogRefreshWorker
 import javax.inject.Inject
 
@@ -13,6 +14,7 @@ import javax.inject.Inject
 class TrueGamesApp : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
+    @Inject lateinit var librarySync: dagger.Lazy<LibrarySync>
 
     lateinit var role: ProcessRole
         private set
@@ -29,6 +31,7 @@ class TrueGamesApp : Application(), Configuration.Provider {
         if (role != ProcessRole.MAIN) return
         // Main process only. WorkManager is initialised on demand (startup initializer removed in the manifest).
         CatalogRefreshWorker.schedule(this)
+        librarySync.get().start()
     }
 
     override val workManagerConfiguration: Configuration

@@ -1,7 +1,11 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
+
+room { schemaDirectory("$projectDir/schemas") }
 
 android {
     namespace = "io.github.byoernn.truegames.data"
@@ -20,8 +24,14 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.tink.android)
     implementation(libs.okhttp)
+    api(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.room.testing)
+    testImplementation(libs.androidx.test.junit)
 }

@@ -1,97 +1,185 @@
 package io.github.byoernn.truegames.launch
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.byoernn.truegames.BuildConfig
 import io.github.byoernn.truegames.MainActivity
 import io.github.byoernn.truegames.R
 import io.github.byoernn.truegames.data.catalog.CatalogRepository
-import io.github.byoernn.truegames.data.session.LaunchOrigin
-import io.github.byoernn.truegames.data.session.SessionRecorder
+import io.github.byoernn.truegames.data.library.EntrySource
+import io.github.byoernn.truegames.data.library.LaunchOrigin
+import io.github.byoernn.truegames.data.library.LibraryEntry
+import io.github.byoernn.truegames.data.library.LibraryRepository
+import io.github.byoernn.truegames.data.library.LibraryState
+import io.github.byoernn.truegames.data.library.LibraryType
+import io.github.byoernn.truegames.data.library.OpenMode
+import io.github.byoernn.truegames.data.library.SessionPrecision
+import io.github.byoernn.truegames.library.LibrarySync
 import io.github.byoernn.truegames.model.CatalogEntry
 import io.github.byoernn.truegames.model.EntryStatus
 import io.github.byoernn.truegames.player.PlayerContract
 import io.github.byoernn.truegames.player.PlayerRequest
 import io.github.byoernn.truegames.player.PlayerResult
-import java.util.Locale
+import kotlinx.coroutines.launch
+import java.net.URI
 import javax.inject.Inject
 
 /**
- * Invisible activity in the main process (spec 7.5). Every player start goes through here:
- * it resolves the entry, starts PlayerActivity for a result, records the session and finishes.
- * (In mode B it would also decide about the clip; mode A shows no ads.)
+ * Invisible activity in the main process (spec 7.5). Every start goes through here, from the
+ * catalog, the library, search or a home-screen shortcut (`truegames://play/{id}`): it resolves
+ * the entry, adds catalog games to the library, starts the player / browser window / app and
+ * records the session. (In mode B it would also decide about the clip; mode A shows no ads.)
  */
 @AndroidEntryPoint
 class LaunchActivity : ComponentActivity() {
 
     @Inject lateinit var catalog: CatalogRepository
-    @Inject lateinit var sessions: SessionRecorder
+    @Inject lateinit var library: LibraryRepository
 
     private var origin = LaunchOrigin.CATALOG
+    private var libraryId: String? = null
 
-    private val player = registerForActivityResult(PlayerContract()) { result -> onResult(result) }
+    private val player = registerForActivityResult(PlayerContract()) { result -> onPlayerResult(result) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         origin = intent.getStringExtra(EXTRA_ORIGIN)?.let { runCatching { LaunchOrigin.valueOf(it) }.getOrNull() }
             ?: if (intent.data != null) LaunchOrigin.SHORTCUT else LaunchOrigin.CATALOG
+        libraryId = savedInstanceState?.getString(STATE_LIBRARY_ID)
         if (savedInstanceState != null) return // waiting for the player result after recreation
 
-        val entryId = intent.getStringExtra(EXTRA_ENTRY_ID) ?: intent.data?.takeIf { it.scheme == "truegames" && it.host == "play" }?.lastPathSegment
-        val entry = entryId?.let(::resolve)
-        if (entry == null) {
-            // Unknown or blocked: open the library with a hint (spec 7.5).
-            Toast.makeText(this, R.string.launch_unavailable, Toast.LENGTH_SHORT).show()
-            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        val raw = intent.getStringExtra(EXTRA_ID) ?: intent.data?.takeIf { it.scheme == "truegames" && it.host == "play" }?.lastPathSegment
+        lifecycleScope.launch { start(raw) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_LIBRARY_ID, libraryId)
+    }
+
+    private suspend fun start(raw: String?) {
+        val state = catalog.state.value
+        val blocked = state.config.blockedEntryIds
+        val isLibraryId = raw != null && PREFIXES.any { raw.startsWith(it) }
+        val catalogEntry: CatalogEntry?
+        val entry: LibraryEntry?
+        if (raw == null) {
+            catalogEntry = null; entry = null
+        } else if (isLibraryId) {
+            entry = library.byId(raw)?.takeIf { !it.pendingRemoval }
+            catalogEntry = entry?.catalogId?.let { id -> state.catalog.entries.firstOrNull { it.id == id } }
+        } else {
+            catalogEntry = state.catalog.entries.firstOrNull { it.id == raw && it.status != EntryStatus.COMING_SOON }
+            entry = catalogEntry?.takeIf { it.id !in blocked }?.let { library.ensureCatalog(it, LibrarySync.lang()) }
+        }
+
+        val blockedNow = entry == null || entry.state == LibraryState.BLOCKED || (entry.catalogId != null && entry.catalogId in blocked)
+        if (blockedNow) return unavailable(R.string.launch_unavailable)
+        if (entry!!.state == LibraryState.REMOVED) toast(R.string.launch_removed_hint)
+        libraryId = entry.id
+
+        when {
+            entry.type == LibraryType.ANDROID -> startApp(entry, catalogEntry)
+            entry.source == EntrySource.CATALOG -> {
+                val web = catalogEntry?.web ?: return unavailable(R.string.launch_unavailable)
+                player.launch(PlayerRequest(
+                    entryId = entry.id,
+                    title = entry.title,
+                    url = web.url,
+                    allowedHosts = web.allowedHosts,
+                    orientation = catalogEntry.orientation.name.lowercase(),
+                    profile = library.profileFor(entry, web.storageProfile),
+                    readProgress = catalogEntry.truegamesProgress,
+                    reportEmail = BuildConfig.REPORT_EMAIL,
+                ))
+            }
+            else -> startLink(entry)
+        }
+    }
+
+    private suspend fun startLink(entry: LibraryEntry) {
+        val url = entry.url ?: return unavailable(R.string.launch_unavailable)
+        if (entry.openMode == OpenMode.CUSTOM_TAB || url.startsWith("http://")) {
+            // Browser window: no play time, no clip (FR-6 AK).
+            library.recordSession(entry.id, 0, "user", origin, SessionPrecision.NONE)
+            try {
+                CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, url.toUri())
+            } catch (_: ActivityNotFoundException) {
+                toast(R.string.no_browser)
+            }
             finish()
             return
         }
-        val web = entry.web!!
-        val lang = if (Locale.getDefault().language == "en") "en" else "de"
-        player.launch(
-            PlayerRequest(
-                entryId = entry.id,
-                title = entry.title.get(lang),
-                url = web.url,
-                allowedHosts = web.allowedHosts,
-                orientation = entry.orientation.name.lowercase(),
-                profile = web.storageProfile,
-                readProgress = entry.truegamesProgress,
-                reportEmail = BuildConfig.REPORT_EMAIL,
-            ),
-        )
+        val host = runCatching { URI(url).host }.getOrNull() ?: return unavailable(R.string.launch_unavailable)
+        player.launch(PlayerRequest(
+            entryId = entry.id,
+            title = entry.title,
+            url = url,
+            allowedHosts = listOf(host),
+            orientation = entry.orientation,
+            profile = library.profileFor(entry, null),
+            readProgress = false, // own links never deliver data (spec 19.3)
+            reportEmail = "",
+        ))
     }
 
-    private fun resolve(id: String): CatalogEntry? {
-        val state = catalog.state.value
-        if (id in state.config.blockedEntryIds) return null
-        return state.catalog.entries.firstOrNull { it.id == id && it.web != null && it.status != EntryStatus.COMING_SOON }
-    }
-
-    private fun onResult(result: PlayerResult) {
-        val id = result.entryId ?: intent.getStringExtra(EXTRA_ENTRY_ID) ?: intent.data?.lastPathSegment
-        if (id != null) {
-            val outcome = sessions.record(id, result.activeMs, result.endReason.wire, origin, result.progressJson)
-            if (outcome.newAchievements > 0) {
-                val title = resolve(id)?.title?.get(if (Locale.getDefault().language == "en") "en" else "de") ?: id
-                Toast.makeText(this, resources.getQuantityString(R.plurals.new_achievements, outcome.newAchievements, outcome.newAchievements, title), Toast.LENGTH_LONG).show()
-            }
+    private suspend fun startApp(entry: LibraryEntry, catalogEntry: CatalogEntry?) {
+        val pkg = entry.packageName ?: return unavailable(R.string.launch_unavailable)
+        val launch = packageManager.getLaunchIntentForPackage(pkg)
+        if (launch == null) {
+            library.refreshInstalled { LibrarySync.isInstalled(this, it) }
+            // Catalog titles: offer the Play Store; own apps: badge "Nicht installiert" (FR-5.6).
+            val play = catalogEntry?.android?.playUrl
+            if (play != null) runCatching { startActivity(Intent(Intent.ACTION_VIEW, play.toUri())) } else toast(R.string.launch_not_installed)
+            finish()
+            return
         }
+        library.recordSession(entry.id, 0, "user", origin, SessionPrecision.NONE)
+        startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         finish()
     }
 
+    private fun onPlayerResult(result: PlayerResult) {
+        val id = libraryId ?: result.entryId
+        if (id == null) { finish(); return }
+        lifecycleScope.launch {
+            val fresh = library.recordSession(id, result.activeMs, result.endReason.wire, origin, SessionPrecision.EXACT, result.progressJson)
+            if (fresh > 0) {
+                val title = library.byId(id)?.title ?: ""
+                Toast.makeText(this@LaunchActivity, resources.getQuantityString(R.plurals.new_achievements, fresh, fresh, title), Toast.LENGTH_LONG).show()
+            }
+            finish()
+        }
+    }
+
+    private fun unavailable(message: Int) {
+        // Unknown or blocked: open the app with a hint (spec 7.5).
+        toast(message)
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        finish()
+    }
+
+    private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+
     companion object {
-        private const val EXTRA_ENTRY_ID = "entryId"
+        private const val EXTRA_ID = "id"
         private const val EXTRA_ORIGIN = "origin"
+        private const val STATE_LIBRARY_ID = "libraryId"
+        private val PREFIXES = listOf("cat-", LibraryRepository.URL_PREFIX, LibraryRepository.APP_PREFIX)
 
-        fun intent(context: Context, entryId: String, origin: LaunchOrigin): Intent =
-            Intent(context, LaunchActivity::class.java).putExtra(EXTRA_ENTRY_ID, entryId).putExtra(EXTRA_ORIGIN, origin.name)
+        /** [id] is a catalog id or a library id (cat-…, url-…, app-…). */
+        fun intent(context: Context, id: String, origin: LaunchOrigin): Intent =
+            Intent(context, LaunchActivity::class.java).putExtra(EXTRA_ID, id).putExtra(EXTRA_ORIGIN, origin.name)
 
-        fun shortcutUri(entryId: String): Uri = Uri.parse("truegames://play/$entryId")
+        fun shortcutUri(id: String): Uri = Uri.parse("truegames://play/$id")
     }
 }
