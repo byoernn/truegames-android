@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "catalogVersion": 0,
-  "generatedAt": "2026-12-21T14:04:58Z",
-  "expiresAt": "2027-01-20T14:04:58Z",
+  "generatedAt": "2026-12-21T17:53:11Z",
+  "expiresAt": "2027-01-20T17:53:11Z",
   "minAppVersionCode": 1,
   "categories": [
     {
@@ -28,6 +28,75 @@
     }
   ],
   "entries": [
+    {
+      "id": "polimetris",
+      "status": "active",
+      "type": "pwa",
+      "title": {
+        "de": "Polimetris",
+        "en": "Polimetris"
+      },
+      "description": {
+        "de": "Fallblock-Puzzle mit Polyominos der Größe 4 bis 8: Drehe und setze Steine aus vier bis acht Quadraten, lösche Reihen und steige durch fünf Stufen auf. Ein Pfadhinweis zeigt, wohin ein Stein passt, und eine Spielbarkeitsprüfung beweist, dass jedes Feld lösbar bleibt.",
+        "en": "Falling-block puzzle with polyominoes of size 4 to 8: rotate and drop pieces made of four to eight squares, clear lines and climb five tiers. A path hint shows where a piece fits, and a playability check proves that every board stays solvable."
+      },
+      "tags": {
+        "de": [
+          "Puzzle",
+          "Logik",
+          "Mathematik"
+        ],
+        "en": [
+          "Puzzle",
+          "Logic",
+          "Maths"
+        ]
+      },
+      "categories": [
+        "denken"
+      ],
+      "developer": {
+        "name": "byoernn",
+        "url": "https://github.com/byoernn"
+      },
+      "isOwnTitle": true,
+      "icon": "assets/polimetris/icon-512.webp",
+      "cover": "assets/polimetris/cover.webp",
+      "screenshots": [
+        "assets/polimetris/1.webp",
+        "assets/polimetris/2.webp",
+        "assets/polimetris/3.webp"
+      ],
+      "ageRating": {
+        "usk": 0
+      },
+      "durationMin": 10,
+      "orientation": "portrait",
+      "offline": true,
+      "inGameAds": false,
+      "iapCheckedAt": "2026-12-21",
+      "iapCheckedVersion": "a184a57",
+      "license": null,
+      "permissionRef": null,
+      "sourceUrl": "https://github.com/byoernn/polimetris",
+      "hostedBy": "self",
+      "featured": false,
+      "addedAt": "2026-12-21",
+      "web": {
+        "url": "https://byoernn.github.io/polimetris/",
+        "allowedHosts": [
+          "byoernn.github.io"
+        ],
+        "storageProfile": "entry-polimetris"
+      },
+      "android": null,
+      "saveInfo": {
+        "de": "Spielstand nur auf diesem Gerät (im Spiel gespeichert, nicht in TrueGames).",
+        "en": "Progress is stored on this device only (saved by the game, not by TrueGames)."
+      },
+      "hasDemoOrLite": false,
+      "truegamesProgress": true
+    },
     {
       "id": "querschlaeger",
       "status": "active",
