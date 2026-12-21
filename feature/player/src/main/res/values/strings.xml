@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu">Menü</string>
+    <string name="player_paused">Pausiert</string>
+    <string name="player_continue">Weiterspielen</string>
+    <string name="player_reload">Neu laden</string>
+    <string name="player_home">Zur Startseite des Spiels</string>
+    <string name="player_report">Melden</string>
+    <string name="player_quit">Beenden</string>
+    <string name="player_slow">Dauert länger als üblich …</string>
+    <string name="player_cancel">Abbrechen</string>
+    <string name="player_load_error">Das Spiel konnte nicht geladen werden.</string>
+    <string name="player_retry">Erneut versuchen</string>
+    <string name="player_open_browser">Im Browser öffnen</string>
+    <string name="player_crashed">Spiel abgestürzt.</string>
+    <string name="player_download_blocked">Downloads sind im Player deaktiviert.</string>
+    <string name="player_no_app">Keine passende App gefunden.</string>
+    <string name="player_external_title">TrueGames verlassen?</string>
+    <string name="player_external_text">Das Spiel möchte eine andere App öffnen:\n%1$s</string>
+    <string name="player_external_open">Öffnen</string>
+    <string name="player_report_purchases">Käufe im Spiel</string>
+    <string name="player_report_ads">Werbung im Spiel</string>
+    <string name="player_report_broken">Funktioniert nicht</string>
+    <string name="player_report_content">Unpassender Inhalt</string>
+    <string name="player_report_send">Per E-Mail senden</string>
+    <string name="player_report_subject">Meldung: %1$s</string>
+    <string name="player_report_body">Grund: %1$s\nEintrag: %2$s\nSeite: %3$s</string>
+</resources>

@@ -6,7 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.byoernn.truegames.ui.TrueGamesRoot
-import io.github.byoernn.truegames.ui.detail.openUrl
+import io.github.byoernn.truegames.data.session.LaunchOrigin
+import io.github.byoernn.truegames.launch.LaunchActivity
 import io.github.byoernn.truegames.ui.theme.TrueGamesTheme
 
 @AndroidEntryPoint
@@ -16,7 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             TrueGamesTheme {
-                TrueGamesRoot(onPlay = { entry -> entry.web?.let { openUrl(this, it.url) } })
+                TrueGamesRoot(onPlay = { entry -> startActivity(LaunchActivity.intent(this, entry.id, LaunchOrigin.CATALOG)) })
             }
         }
     }

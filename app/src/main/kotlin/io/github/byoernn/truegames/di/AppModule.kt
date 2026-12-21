@@ -9,6 +9,7 @@ import dagger.hilt.components.SingletonComponent
 import io.github.byoernn.truegames.BuildConfig
 import io.github.byoernn.truegames.data.catalog.CatalogRepository
 import io.github.byoernn.truegames.data.catalog.CatalogSettings
+import io.github.byoernn.truegames.data.session.SessionRecorder
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import java.io.File
@@ -34,6 +35,9 @@ object AppModule {
         catalogKeys = keys(BuildConfig.CATALOG_PUBLIC_KEYS),
         configKeys = keys(BuildConfig.CONFIG_PUBLIC_KEYS),
     )
+
+    @Provides @Singleton
+    fun sessionRecorder(@ApplicationContext context: Context) = SessionRecorder(File(context.filesDir, "sessions"))
 
     @Provides @Singleton
     fun catalogRepository(@ApplicationContext context: Context, http: OkHttpClient, settings: CatalogSettings) =

@@ -54,6 +54,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Invisible launcher for every player start, incl. home-screen shortcuts (spec 7.5). -->
+        <activity
+            android:name=".launch.LaunchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:theme="@style/Theme.TrueGames.Launch">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="truegames" android:host="play" />
+            </intent-filter>
+        </activity>
+
         <!-- Player runs in its own process (spec 7.5). -->
         <activity
             android:name="io.github.byoernn.truegames.player.PlayerActivity"

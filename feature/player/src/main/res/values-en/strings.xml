@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu">Menu</string>
+    <string name="player_paused">Paused</string>
+    <string name="player_continue">Continue</string>
+    <string name="player_reload">Reload</string>
+    <string name="player_home">Back to the game\'s start page</string>
+    <string name="player_report">Report</string>
+    <string name="player_quit">Quit</string>
+    <string name="player_slow">Taking longer than usual …</string>
+    <string name="player_cancel">Cancel</string>
+    <string name="player_load_error">The game could not be loaded.</string>
+    <string name="player_retry">Try again</string>
+    <string name="player_open_browser">Open in browser</string>
+    <string name="player_crashed">The game crashed.</string>
+    <string name="player_download_blocked">Downloads are disabled in the player.</string>
+    <string name="player_no_app">No matching app found.</string>
+    <string name="player_external_title">Leave TrueGames?</string>
+    <string name="player_external_text">The game wants to open another app:\n%1$s</string>
+    <string name="player_external_open">Open</string>
+    <string name="player_report_purchases">Purchases in the game</string>
+    <string name="player_report_ads">Ads in the game</string>
+    <string name="player_report_broken">Does not work</string>
+    <string name="player_report_content">Inappropriate content</string>
+    <string name="player_report_send">Send by email</string>
+    <string name="player_report_subject">Report: %1$s</string>
+    <string name="player_report_body">Reason: %1$s\nEntry: %2$s\nPage: %3$s</string>
+</resources>

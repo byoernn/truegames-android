@@ -8,6 +8,9 @@
     <style name="Theme.TrueGames.Player">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
+    <style name="Theme.TrueGames.Launch" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
     <color name="background">#0E1116</color>
     <color name="ic_launcher_background">#0E1116</color>
 </resources>

@@ -67,4 +67,10 @@
     <string name="refresh_failed">Cannot update right now.</string>
     <string name="refresh_disabled">The online catalog is not set up yet.</string>
     <string name="app_version">App version %1$s</string>
+
+    <string name="launch_unavailable">This game is not available right now.</string>
+    <plurals name="new_achievements">
+        <item quantity="one">%1$d new achievement in %2$s</item>
+        <item quantity="other">%1$d new achievements in %2$s</item>
+    </plurals>
 </resources>

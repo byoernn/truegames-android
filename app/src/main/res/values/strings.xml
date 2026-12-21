@@ -68,4 +68,10 @@
     <string name="refresh_failed">Aktualisieren gerade nicht möglich.</string>
     <string name="refresh_disabled">Der Online-Katalog ist noch nicht eingerichtet.</string>
     <string name="app_version">App-Version %1$s</string>
+
+    <string name="launch_unavailable">Dieses Spiel ist gerade nicht verfügbar.</string>
+    <plurals name="new_achievements">
+        <item quantity="one">%1$d neuer Erfolg in %2$s</item>
+        <item quantity="other">%1$d neue Erfolge in %2$s</item>
+    </plurals>
 </resources>

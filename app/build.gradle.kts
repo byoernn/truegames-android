@@ -32,6 +32,7 @@ android {
         // Set in ~/.gradle/gradle.properties or CI: truegames.catalogBaseUrl, truegames.catalogKeys, truegames.configKeys
         buildConfigField("String", "CATALOG_BASE_URL", "\"${providers.gradleProperty("truegames.catalogBaseUrl").getOrElse("")}\"")
         buildConfigField("String", "CATALOG_PUBLIC_KEYS", "\"${providers.gradleProperty("truegames.catalogKeys").getOrElse("")}\"")
+        buildConfigField("String", "REPORT_EMAIL", "\"${providers.gradleProperty("truegames.reportEmail").getOrElse("")}\"")
         buildConfigField("String", "CONFIG_PUBLIC_KEYS", "\"${providers.gradleProperty("truegames.configKeys").getOrElse("")}\"")
     }
 
