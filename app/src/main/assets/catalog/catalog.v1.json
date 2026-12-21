@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "catalogVersion": 0,
-  "generatedAt": "2026-12-21T17:53:11Z",
-  "expiresAt": "2027-01-20T17:53:11Z",
+  "generatedAt": "2026-12-21T19:01:16Z",
+  "expiresAt": "2027-01-20T19:01:16Z",
   "minAppVersionCode": 1,
   "categories": [
     {
@@ -37,8 +37,8 @@
         "en": "Polimetris"
       },
       "description": {
-        "de": "Fallblock-Puzzle mit Polyominos der Größe 4 bis 8: Drehe und setze Steine aus vier bis acht Quadraten, lösche Reihen und steige durch fünf Stufen auf. Ein Pfadhinweis zeigt, wohin ein Stein passt, und eine Spielbarkeitsprüfung beweist, dass jedes Feld lösbar bleibt.",
-        "en": "Falling-block puzzle with polyominoes of size 4 to 8: rotate and drop pieces made of four to eight squares, clear lines and climb five tiers. A path hint shows where a piece fits, and a playability check proves that every board stays solvable."
+        "de": "Fallblock-Puzzle mit Polyominos der Größe 4 bis 8: Drehe und setze Steine aus vier bis acht Quadraten, lösche Reihen mit Funken und Kombo-Bonus und steige durch fünf Stufen auf. Ein Pfadhinweis zeigt, wohin ein Stein passt, und vor dem Start wird jeder Stein auf dem gewählten Feld auf Spielbarkeit geprüft.",
+        "en": "Falling-block puzzle with polyominoes of size 4 to 8: rotate and drop pieces made of four to eight squares, clear lines with sparks and combo bonuses, and climb five tiers. A path hint shows where a piece fits, and before each game every piece is checked for playability on the chosen board."
       },
       "tags": {
         "de": [
@@ -75,7 +75,7 @@
       "offline": true,
       "inGameAds": false,
       "iapCheckedAt": "2026-12-21",
-      "iapCheckedVersion": "a184a57",
+      "iapCheckedVersion": "68aa457",
       "license": null,
       "permissionRef": null,
       "sourceUrl": "https://github.com/byoernn/polimetris",
