@@ -1,0 +1,104 @@
+{
+  "note": "TEST-ONLY keys. Never embed in a release build.",
+  "now": "2026-12-21T10:00:00.000Z",
+  "publicKeys": {
+    "catalog": [
+      "quErHfHGrEtKgdxI8sZ4RuV/5R8oCSSTgAqSPgobOsw=",
+      "ZNdjW0pdeqUDdM7IMjSY7TDmJD2APX66oQWia8vYKms="
+    ],
+    "config": [
+      "p87kKwfCL39wRlUiGWKdmRa0qsM4A5U41TwyAcJIMV4="
+    ]
+  },
+  "cases": [
+    {
+      "file": "catalog-valid.json",
+      "sig": "catalog-valid.json.sig",
+      "storedVersion": 0,
+      "expect": "OK"
+    },
+    {
+      "file": "catalog-reserve-key.json",
+      "sig": "catalog-reserve-key.json.sig",
+      "storedVersion": 100,
+      "expect": "OK"
+    },
+    {
+      "file": "catalog-tampered.json",
+      "sig": "catalog-tampered.json.sig",
+      "storedVersion": 0,
+      "expect": "BAD_SIGNATURE"
+    },
+    {
+      "file": "catalog-lower-version.json",
+      "sig": "catalog-lower-version.json.sig",
+      "storedVersion": 100,
+      "expect": "LOWER_VERSION"
+    },
+    {
+      "file": "catalog-same-version.json",
+      "sig": "catalog-same-version.json.sig",
+      "storedVersion": 100,
+      "expect": "SAME_VERSION"
+    },
+    {
+      "file": "catalog-unknown-major.json",
+      "sig": "catalog-unknown-major.json.sig",
+      "storedVersion": 100,
+      "expect": "UNKNOWN_MAJOR"
+    },
+    {
+      "file": "catalog-foreign-key.json",
+      "sig": "catalog-foreign-key.json.sig",
+      "storedVersion": 100,
+      "expect": "BAD_SIGNATURE"
+    },
+    {
+      "file": "catalog-expired.json",
+      "sig": "catalog-expired.json.sig",
+      "storedVersion": 100,
+      "expired": true,
+      "expect": "OK"
+    },
+    {
+      "file": "catalog-fallback.json",
+      "sig": null,
+      "note": "Gebündelter Fallback (catalogVersion 0), wird nicht über das Netz akzeptiert.",
+      "expect": "BUNDLED"
+    },
+    {
+      "file": "config-base.json",
+      "sig": "config-base.json.sig",
+      "storedVersion": 0,
+      "stricterThanCharter": false,
+      "expect": "OK"
+    },
+    {
+      "file": "config-looser.json",
+      "sig": "config-looser.json.sig",
+      "storedVersion": 5,
+      "stricterThanCharter": false,
+      "note": "Lockerer als die Charta: wird auf Charta-Werte geklemmt.",
+      "expect": "OK"
+    },
+    {
+      "file": "config-stricter.json",
+      "sig": "config-stricter.json.sig",
+      "storedVersion": 6,
+      "stricterThanCharter": true,
+      "expect": "OK"
+    },
+    {
+      "file": "config-unsigned.json",
+      "sig": null,
+      "storedVersion": 7,
+      "expect": "BAD_SIGNATURE"
+    },
+    {
+      "file": "config-lower-version.json",
+      "sig": "config-lower-version.json.sig",
+      "storedVersion": 5,
+      "expect": "LOWER_VERSION"
+    }
+  ]
+}

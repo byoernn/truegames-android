@@ -1,0 +1,47 @@
+name: Android
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.2 build-tools;37.0.0 platform-tools'
+      - name: Build playDebug, playBeta, playRelease (incl. ad-ID check)
+        run: ./gradlew assemblePlayDebug assemblePlayBeta assemblePlayRelease
+      - name: Unit tests
+        run: ./gradlew testPlayDebugUnitTest :core:model:test :core:ads:test :core:data:testDebugUnitTest :feature:player:testDebugUnitTest
+      - name: Lint
+        run: ./gradlew lintPlayDebug
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: |
+            app/build/outputs/apk/play/debug/*.apk
+            app/build/outputs/apk/play/beta/*.apk

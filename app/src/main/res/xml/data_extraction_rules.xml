@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spec 7.7: library (web entries, favourites) is backed up; WebView data, ad state and
+     the list of installed apps are not included (only the paths below are backed up). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="library.db" />
+        <include domain="sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="library.db" />
+        <include domain="sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

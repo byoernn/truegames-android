@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">TrueGames</string>
+    <string name="claim">Spiele ohne Werbung, ohne In-App-Käufe und ohne Demo-Version!</string>
+    <string name="tab_discover">Entdecken</string>
+    <string name="tab_library">Bibliothek</string>
+    <string name="tab_search">Suche</string>
+    <string name="tab_settings">Einstellungen</string>
+</resources>

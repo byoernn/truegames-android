@@ -1,0 +1,32 @@
+{
+  "configVersion": 7,
+  "ads": {
+    "enabled": true,
+    "banner": {
+      "discover": true,
+      "detail": false
+    },
+    "interstitial": {
+      "enabled": true,
+      "minActiveMinutes": 8,
+      "cooldownMinutes": 30,
+      "maxPerHour": 2,
+      "maxPerDay": 2,
+      "graceHours": 48,
+      "graceRounds": 3,
+      "afterRewardedMinutes": 30,
+      "allowVideo": false
+    },
+    "rewarded": {
+      "enabled": true,
+      "maxPerDay": 4,
+      "adFreeHours": 3
+    }
+  },
+  "blockedEntryIds": [
+    "fx-blocked"
+  ],
+  "disableWebAddForHosts": [
+    "blocked-host.example.org"
+  ]
+}

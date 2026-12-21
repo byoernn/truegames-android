@@ -1,0 +1,53 @@
+# TrueGames – Android
+
+**Spiele ohne Werbung, ohne In-App-Käufe und ohne Demo-Version.**
+
+Katalog und Launcher für kuratierte Web-, PWA- und Android-Spiele mit eigener Bibliothek.
+Spezifikation: `anforderungen_v3_2.md` im Konzept-Ordner. Katalogdaten: Repo `truegames-catalog`.
+
+## Stand
+
+| Meilenstein | Inhalt | Status |
+|---|---|---|
+| M0 | Gradle-Projekt, Module, Varianten, Werbe-ID-Prüfung, Prozessweiche, Baseline-Profile-Gerüst, CI | ✓ |
+| M1 | Katalog laden und prüfen (Signatur, Version, Ablauf), Entdecken, Spieldetail | in Arbeit |
+| M2 | Player (WebView in `:player`), `LaunchActivity`, Shortcuts | offen |
+
+## Aufbau
+
+| Modul | Inhalt |
+|---|---|
+| `:app` | Navigation, DI (Hilt), Screens, Manifest, Varianten |
+| `:core:model` | Katalogmodell, Kuratierungs- und Entdecken-Regeln (reines Kotlin) |
+| `:core:data` | Katalog/Config laden, Ed25519 (Tink), Annahme- und Klemmregeln, später Room/DataStore |
+| `:core:ads` | `AdsGateway`, Betriebsmodus, Werbe-ID-Regel (auch von `buildSrc` genutzt) |
+| `:feature:player` | `PlayerActivity` (eigener Prozess `:player`) |
+| `:baselineprofile` | Generator für das Baseline Profile (braucht Gerät oder Emulator) |
+
+## Varianten
+
+- Flavor `play`: Play-Store-Build ohne `REQUEST_INSTALL_PACKAGES`. Ein `full`-Flavor mit Installer folgt später.
+- `debug` (`.debug`), `beta` (`.beta`, minifiziert, mit Debug-Schlüssel signiert, für den Closed Test) und `release`.
+- **Modus A** (privat, werbefrei): `release` enthält keine AdMob-ID und kein Ads-SDK. Die Aufgabe
+  `verify<Variante>AdConfig` läuft vor jedem Build und bricht sonst ab. `debug` und `beta` dürfen nur
+  Googles Test-IDs nutzen. Die Regel steht in `core/ads/src/shared/.../AdRules.kt` und ist getestet.
+
+## Bauen
+
+```bash
+./gradlew assemblePlayDebug assemblePlayBeta assemblePlayRelease
+./gradlew testPlayDebugUnitTest :core:model:test :core:ads:test :core:data:testDebugUnitTest
+./gradlew lintPlayDebug
+./gradlew :app:generatePlayReleaseBaselineProfile   # mit verbundenem Gerät/Emulator
+```
+
+Voraussetzungen: JDK 21, Android SDK mit `platforms;android-37.2` und `build-tools;37.0.0`.
+`compileSdk` ist 37.2 (von AndroidX verlangt), `targetSdk` 36, `minSdk` 26.
+
+## Entscheidungen vor dem ersten Play-Upload
+
+- **`applicationId` = `io.github.byoernn.truegames`** ist nach der Veröffentlichung nicht mehr änderbar.
+  Bei einer eigenen Domain wäre z. B. `de.<domain>.truegames` möglich. Das muss vor dem ersten Upload entschieden sein.
+- Öffentliche Katalog- und Config-Schlüssel einbetten (`CATALOG_PUBLIC_KEYS`, siehe `app/build.gradle.kts`).
+  Ohne Schlüssel nimmt die App nur den gebündelten Katalog an.
+- Upload-Schlüssel erzeugen und **nie** ins Repo legen (`.gitignore` schließt `*.jks` und `keystore.properties` aus).

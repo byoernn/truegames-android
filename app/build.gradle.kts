@@ -1,0 +1,136 @@
+import io.github.byoernn.truegames.ads.AdIds
+import io.github.byoernn.truegames.ads.AdMode
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.baselineprofile)
+}
+
+// Mode A (spec 8.0): private, no ads, no ads SDK in release. Switch only with an app update.
+val adModeSetting = AdMode.A_NO_ADS
+
+android {
+    namespace = "io.github.byoernn.truegames"
+    compileSdk = 37
+    compileSdkMinor = 2
+
+    defaultConfig {
+        applicationId = "io.github.byoernn.truegames"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "AD_MODE", "\"${adModeSetting.name}\"")
+        manifestPlaceholders["admobAppId"] = ""
+    }
+
+    flavorDimensions += "dist"
+    productFlavors {
+        // play: Play-Store build without REQUEST_INSTALL_PACKAGES. A "full" flavor with installer follows later.
+        create("play") { dimension = "dist" }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            manifestPlaceholders["admobAppId"] = AdIds.TEST_APP_ID
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            manifestPlaceholders["admobAppId"] = ""
+        }
+        create("beta") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+            manifestPlaceholders["admobAppId"] = AdIds.TEST_APP_ID
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    testOptions { unitTests.isIncludeAndroidResources = true }
+    lint {
+        warningsAsErrors = false
+        error += listOf("MissingTranslation", "HardcodedText")
+        checkDependencies = true
+    }
+    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+}
+
+// Build-time guard: test vs. production ad IDs (DoD M0) and no ads SDK in mode-A release builds.
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val runtime = variant.runtimeConfiguration
+        val task = tasks.register<VerifyAdConfigTask>("verify${name}AdConfig") {
+            group = "verification"
+            description = "Prüft Werbe-IDs und Ads-SDK für ${variant.name}"
+            buildType.set(variant.buildType ?: "unknown")
+            adMode.set(adModeSetting.name)
+            appId.set(variant.manifestPlaceholders.getting("admobAppId"))
+            runtimeModules.set(
+                runtime.incoming.resolutionResult.rootComponent.map { root ->
+                    val seen = linkedSetOf<String>()
+                    fun walk(c: org.gradle.api.artifacts.result.ResolvedComponentResult) {
+                        c.dependencies.filterIsInstance<org.gradle.api.artifacts.result.ResolvedDependencyResult>().forEach { d ->
+                            val m = d.selected.moduleVersion ?: return@forEach
+                            if (seen.add("${m.group}:${m.name}")) walk(d.selected)
+                        }
+                    }
+                    walk(root)
+                    seen.toList()
+                },
+            )
+            report.set(layout.buildDirectory.file("reports/ad-config/${variant.name}.txt"))
+        }
+        tasks.matching { it.name == "pre${name}Build" }.configureEach { dependsOn(task) }
+    }
+}
+
+dependencies {
+    implementation(project(":core:model"))
+    implementation(project(":core:data"))
+    implementation(project(":core:ads"))
+    implementation(project(":feature:player"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons)
+    implementation(libs.webkit)
+    implementation(libs.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
+    implementation(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
+    ksp(libs.hilt.compiler)
+    debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.truth)
+    testImplementation(libs.robolectric)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+}
