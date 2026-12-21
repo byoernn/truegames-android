@@ -12,7 +12,7 @@ name: Release (GitHub/Obtainium)
 on:
   push:
     branches: [main]
-    paths: [version.txt]
+    paths: [version.txt, .github/release-cert.sha256, .github/workflows/release.yml]
   workflow_dispatch:
 
 permissions:
