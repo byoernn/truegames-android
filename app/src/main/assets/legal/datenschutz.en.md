@@ -6,6 +6,7 @@ In short: TrueGames has no account, no analytics, no crash SDK and no ads. Your 
 - The app stores your library, play times and game achievements locally only.
 - The list of apps you add never leaves your device and is excluded from Android backup.
 - Games save their own progress. TrueGames only reads the optional progress file of a curated game (key `truegames.progress`) to show achievements.
+- **Diagnostic mode:** Only when you turn it on, the app writes a technical log (error messages, addresses of loaded pages, device and WebView version) to your device. It leaves the device only if you save or share it yourself.
 
 ## Connections the app makes
 - **Catalog:** the app loads the signed catalog and its images from {{CATALOG_HOST}}. The host sees your IP address, as with any web request.

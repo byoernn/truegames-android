@@ -9,7 +9,12 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
+import android.webkit.SslErrorHandler
+import android.webkit.WebResourceResponse
+import android.net.http.SslError
+import android.os.Build
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -56,6 +61,7 @@ class PlayerActivity : ComponentActivity() {
     private var resumed = false
     private var lastProgress: String? = null
     private var loadStartedAt = 0L
+    private lateinit var diag: DiagLog
 
     // Compose-observed UI state
     private var phase by mutableStateOf(PlayerStateMachine.Phase.LOADING)
@@ -67,6 +73,8 @@ class PlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         request = readRequest(intent) ?: run { finish(); return }
+        diag = DiagLog.of(this, request.diagnose)
+        if (diag.enabled) logSessionStart(savedInstanceState != null)
         requestedOrientation = when (request.orientation) {
             "portrait" -> ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
             "landscape" -> ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
@@ -145,12 +153,19 @@ class PlayerActivity : ComponentActivity() {
         }
         wv.webViewClient = Client()
         wv.webChromeClient = Chrome()
+        if (diag.enabled && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            // Diagnose only: report script errors, failed resources and rejected promises to the console log.
+            val origins = request.allowedHosts.map { "https://$it" }.toSet()
+            runCatching { WebViewCompat.addDocumentStartJavaScript(wv, DIAG_CAPTURE_JS, origins) }
+                .onFailure { diag.line("diag", "Fehler-Erfassung nicht möglich: $it") }
+        }
         return wv
     }
 
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
             val url = req.url.toString()
+            diag.line("nav", "${UrlPolicy.decide(url, request.allowedHosts)} ${if (req.isForMainFrame) "main" else "sub"} $url")
             return when (UrlPolicy.decide(url, request.allowedHosts)) {
                 UrlDecision.LOAD_IN_PLAYER -> false
                 UrlDecision.CUSTOM_TAB -> { if (req.isForMainFrame) openCustomTab(url); true }
@@ -160,20 +175,37 @@ class PlayerActivity : ComponentActivity() {
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            diag.line("page", "start $url")
             awayFromStart = !sameDocument(url, request.url)
         }
 
         override fun onPageFinished(view: WebView, url: String) {
+            diag.line("page", "fertig nach ${SystemClock.elapsedRealtime() - loadStartedAt} ms: $url")
+            if (diag.enabled) {
+                fullscreenHost.postDelayed({ probe("3 s nach Laden") }, 3_000)
+                fullscreenHost.postDelayed({ probe("10 s nach Laden") }, 10_000)
+            }
             if (machine.phase == PlayerStateMachine.Phase.LOADING) {
                 machine.loaded(); sync()
             }
         }
 
         override fun onReceivedError(view: WebView, req: WebResourceRequest, error: WebResourceError) {
+            diag.line("netz", "Fehler ${error.errorCode} \"${error.description}\" ${if (req.isForMainFrame) "HAUPTSEITE " else ""}${req.url}")
             if (req.isForMainFrame) { machine.loadFailed(); sync() }
         }
 
+        override fun onReceivedHttpError(view: WebView, req: WebResourceRequest, resp: WebResourceResponse) {
+            diag.line("http", "${resp.statusCode} ${resp.reasonPhrase.orEmpty()} ${if (req.isForMainFrame) "HAUPTSEITE " else ""}${req.url}")
+        }
+
+        override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+            diag.line("ssl", "Zertifikatsfehler ${error.primaryError} ${error.url}")
+            handler.cancel()
+        }
+
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            diag.line("absturz", "Render-Prozess beendet, didCrash=${detail.didCrash()}, Priorität=${detail.rendererPriorityAtExit()}")
             // Never crash the app (FR-4 AK): drop the dead WebView and show the crash screen.
             fullscreenHost.removeView(view)
             view.destroy()
@@ -184,6 +216,10 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private inner class Chrome : WebChromeClient() {
+        override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+            if (diag.enabled) diag.line("js-${m.messageLevel().name.lowercase()}", "${m.message()} (${m.sourceId().substringAfterLast('/')}:${m.lineNumber()})")
+            return diag.enabled
+        }
         override fun onPermissionRequest(request: PermissionRequest) = request.deny()
         override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) =
             callback.invoke(origin, false, false)
@@ -193,6 +229,7 @@ class PlayerActivity : ComponentActivity() {
 
         // requestFullscreen() of the game (FR-4 AK)
         override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+            diag.line("vollbild", "Spiel fordert Vollbild an")
             customView?.let { callback.onCustomViewHidden(); return }
             customView = view; customViewCallback = callback
             fullscreenHost.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -211,10 +248,25 @@ class PlayerActivity : ComponentActivity() {
         loadStartedAt = SystemClock.elapsedRealtime()
         slowLoad = false
         sync()
-        webView?.loadUrl(request.url)
+        val wv = webView ?: return
+        // Start loading only once the WebView has its real size: games that size their canvas once at
+        // start-up would otherwise see a 0×0 window.
+        if (wv.width > 0 && wv.height > 0) startLoading(wv)
+        else wv.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, left: Int, top: Int, right: Int, bottom: Int, oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int) {
+                if (v.width == 0 || v.height == 0) return
+                v.removeOnLayoutChangeListener(this)
+                if (webView === v) startLoading(v as WebView)
+            }
+        })
         fullscreenHost.postDelayed({
             if (machine.phase == PlayerStateMachine.Phase.LOADING && SystemClock.elapsedRealtime() - loadStartedAt >= SLOW_MS) slowLoad = true
         }, SLOW_MS)
+    }
+
+    private fun startLoading(wv: WebView) {
+        diag.line("page", "lade ${request.url} (WebView ${wv.width}×${wv.height} px)")
+        wv.loadUrl(request.url)
     }
 
     private fun reload() {
@@ -241,9 +293,10 @@ class PlayerActivity : ComponentActivity() {
         if (ended) finishWithResult()
     }
 
-    private fun openMenu() { machine.openMenu(); pause(); sync() }
+    private fun openMenu() { diag.line("ui", "Menü geöffnet"); machine.openMenu(); pause(); sync() }
 
     private fun resumeFromMenu() {
+        diag.line("ui", "Weiterspielen")
         machine.resume(); sync()
         if (resumed) { webView?.onResume(); webView?.resumeTimers() }
     }
@@ -318,6 +371,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        diag.line("app", "im Vordergrund, Phase ${machine.phase}")
         resumed = true
         enterImmersive()
         if (machine.phase == PlayerStateMachine.Phase.PLAYING || machine.phase == PlayerStateMachine.Phase.LOADING) {
@@ -327,6 +381,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        diag.line("app", "pausiert${if (isFinishing) " (wird beendet)" else ""}")
         resumed = false
         sync()
         if (!isFinishing) pause()
@@ -366,12 +421,60 @@ class PlayerActivity : ComponentActivity() {
             profile = i.getStringExtra(PlayerContract.EXTRA_PROFILE) ?: "default",
             readProgress = i.getBooleanExtra(PlayerContract.EXTRA_READ_PROGRESS, false),
             reportEmail = i.getStringExtra(PlayerContract.EXTRA_REPORT_EMAIL).orEmpty(),
+            diagnose = i.getBooleanExtra(PlayerContract.EXTRA_DIAGNOSE, false),
         )
+    }
+
+    // ---- Diagnose mode ----
+
+    private fun logSessionStart(recreated: Boolean) {
+        diag.section("Spielstart ${request.title} (${request.entryId})${if (recreated) " – nach Neuaufbau der Ansicht" else ""}")
+        val app = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
+        val web = WebViewCompat.getCurrentWebViewPackage(this)
+        val dm = resources.displayMetrics
+        diag.line("gerät", "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+        diag.line("app", "$packageName ${app?.versionName}")
+        diag.line("webview", "${web?.packageName} ${web?.versionName}, Profile: ${WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)}, Startskript: ${WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)}")
+        diag.line("bild", "${dm.widthPixels}×${dm.heightPixels} px, Dichte ${dm.density}")
+        diag.line("spiel", "url=${request.url} hosts=${request.allowedHosts} ausrichtung=${request.orientation} profil=${request.profile} fortschritt=${request.readProgress}")
+    }
+
+    /** Snapshot of the page: is anything drawn, and why might it be black? */
+    private fun probe(label: String) {
+        val wv = webView ?: return
+        diag.line("view", "$label: WebView ${wv.width}×${wv.height}, sichtbar=${wv.isShown}, hardware=${wv.isHardwareAccelerated}, Phase ${machine.phase}")
+        wv.evaluateJavascript(DIAG_PROBE_JS) { raw ->
+            val text = runCatching { if (raw == null || raw == "null") "keine Antwort" else JSONArray("[$raw]").getString(0) }.getOrDefault(raw ?: "keine Antwort")
+            diag.line("seite", "$label: $text")
+        }
     }
 
     private fun sameDocument(a: String, b: String) = a.substringBefore('#').trimEnd('/') == b.substringBefore('#').trimEnd('/')
 
     companion object {
+        private const val DIAG_CAPTURE_JS = """(function(){
+  addEventListener('error', function(e){
+    var t = e.target;
+    if (t && t !== window && (t.src || t.href)) console.error('[Ressource fehlt] ' + (t.tagName || '') + ' ' + (t.src || t.href));
+    else console.error('[Skriptfehler] ' + e.message + ' @ ' + e.filename + ':' + e.lineno + ':' + e.colno);
+  }, true);
+  addEventListener('unhandledrejection', function(e){
+    var r = e.reason; console.error('[Promise abgelehnt] ' + (r && (r.stack || r.message) || r));
+  });
+})();"""
+        private const val DIAG_PROBE_JS = """(function(){try{
+  var d=document, b=d.body, cs=b?getComputedStyle(b):null;
+  var cv=[].slice.call(d.querySelectorAll('canvas')).map(function(c){var r=c.getBoundingClientRect();
+    return c.width+'x'+c.height+'@'+Math.round(r.width)+'x'+Math.round(r.height)+(getComputedStyle(c).display==='none'?' versteckt':'');});
+  var mid=d.elementFromPoint(innerWidth/2, innerHeight/2);
+  var midS=mid?(mid.tagName+(mid.id?'#'+mid.id:'')+(mid.className&&mid.className.baseVal===undefined?'.'+String(mid.className).trim().split(/\s+/).join('.'):'')):'-';
+  var vis=[].slice.call(b?b.children:[]).filter(function(e){var s=getComputedStyle(e);return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>0&&e.getBoundingClientRect().height>0;}).length;
+  return 'readyState='+d.readyState+' sichtbar='+d.visibilityState+' fenster='+innerWidth+'x'+innerHeight+' dpr='+devicePixelRatio
+    +' body-kinder='+(b?b.children.length:0)+' davon-sichtbar='+vis+' text='+(b?b.innerText.length:0)+' "'+(b?b.innerText.slice(0,80).replace(/\s+/g,' '):'')+'"'
+    +' hintergrund='+(cs?cs.backgroundColor:'-')+' mitte='+midS+' canvas=['+cv.join(', ')+']'
+    +' sw='+(navigator.serviceWorker&&navigator.serviceWorker.controller?navigator.serviceWorker.controller.scriptURL:'keiner')
+    +' sprache='+navigator.language+' ua="'+navigator.userAgent+'"';
+}catch(e){return 'Probe-Fehler: '+e;}})()"""
         private const val SLOW_MS = 10_000L
         private const val MAX_PROGRESS_BYTES = 64 * 1024
         private const val READ_PROGRESS_JS = "(function(){try{return localStorage.getItem('truegames.progress');}catch(e){return null;}})()"

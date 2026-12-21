@@ -238,4 +238,13 @@
     <string name="update_check">Jetzt prüfen</string>
     <string name="update_none">Du hast die neueste Version.</string>
     <string name="update_failed">GitHub ist gerade nicht erreichbar.</string>
+    <string name="diag_title">Diagnose</string>
+    <string name="diag_switch">Diagnosemodus</string>
+    <string name="diag_info">Protokolliert beim Spielen technische Details: Fehlermeldungen der Seite, fehlgeschlagene Ladevorgänge, WebView-Version und Bildschirmmaße. Das Protokoll bleibt auf deinem Gerät, bis du es speicherst oder teilst. Schalte den Modus nach der Fehlersuche wieder aus.</string>
+    <string name="diag_size">Protokoll: %1$d KB</string>
+    <string name="diag_save">Als .txt speichern</string>
+    <string name="diag_share">Teilen</string>
+    <string name="diag_clear">Löschen</string>
+    <string name="diag_saved">Protokoll gespeichert.</string>
+    <string name="diag_save_failed">Speichern hat nicht geklappt.</string>
 </resources>

@@ -19,6 +19,8 @@ data class PlayerRequest(
     val readProgress: Boolean,
     /** Address for "Melden"; empty hides the menu item. */
     val reportEmail: String = "",
+    /** Diagnose mode: log WebView events to DiagLog. */
+    val diagnose: Boolean = false,
 )
 
 /** What the player reports back. Missing result (process killed) = KILLED, no time. */
@@ -40,6 +42,7 @@ class PlayerContract : ActivityResultContract<PlayerRequest, PlayerResult>() {
             .putExtra(EXTRA_PROFILE, input.profile)
             .putExtra(EXTRA_READ_PROGRESS, input.readProgress)
             .putExtra(EXTRA_REPORT_EMAIL, input.reportEmail)
+            .putExtra(EXTRA_DIAGNOSE, input.diagnose)
 
     override fun parseResult(resultCode: Int, intent: Intent?): PlayerResult {
         if (resultCode != Activity.RESULT_OK || intent == null) return PlayerResult(null, 0, EndReason.KILLED, null)
@@ -61,6 +64,7 @@ class PlayerContract : ActivityResultContract<PlayerRequest, PlayerResult>() {
         const val EXTRA_PROFILE = "profile"
         const val EXTRA_READ_PROGRESS = "readProgress"
         const val EXTRA_REPORT_EMAIL = "reportEmail"
+        const val EXTRA_DIAGNOSE = "diagnose"
         const val RESULT_ENTRY_ID = "entryId"
         const val RESULT_ACTIVE_MS = "activeMs"
         const val RESULT_END_REASON = "endReason"

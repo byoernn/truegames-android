@@ -6,6 +6,7 @@ Kurz gesagt: TrueGames hat kein Konto, kein Analytics, kein Crash-SDK und keine 
 - Deine Bibliothek, Spielzeiten und die Erfolge der Spiele speichert die App nur lokal.
 - Die Liste der Apps, die du hinzufügst, verlässt dein Gerät nie. Sie ist auch von der Android-Datensicherung ausgeschlossen.
 - Spielstände speichern die Spiele selbst. TrueGames liest nur die optionale Fortschrittsdatei eines geprüften Spiels (Schlüssel `truegames.progress`), um Erfolge anzuzeigen.
+- **Diagnosemodus:** Nur wenn du ihn einschaltest, schreibt die App ein technisches Protokoll (Fehlermeldungen, Adressen der geladenen Seiten, Geräte- und WebView-Version) auf dein Gerät. Es verlässt das Gerät nur, wenn du es selbst speicherst oder teilst.
 
 ## Verbindungen, die die App aufbaut
 - **Katalog:** Die App lädt den signierten Katalog und seine Bilder von {{CATALOG_HOST}}. Der Anbieter des Hosts sieht dabei deine IP-Adresse, wie bei jedem Webseitenaufruf.

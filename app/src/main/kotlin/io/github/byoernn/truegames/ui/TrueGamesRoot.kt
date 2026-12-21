@@ -137,6 +137,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
                 SettingsScreen(ui, refreshing, vm::refreshNow, data = {
                     AppAchievementsCard(achievements, PlayGames.available(context))
                     DataCard(dataVm)
+                    io.github.byoernn.truegames.ui.settings.DiagnoseCard()
                     LegalCard { doc -> nav.navigate("legal/${doc.name}") }
                 }, update = { if (updateVm.enabled) UpdateCard(updateVm) })
             }

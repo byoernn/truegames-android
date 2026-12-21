@@ -3,6 +3,12 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.3.0
+- Diagnosemodus (Einstellungen → Diagnose): protokolliert beim Spielen Fehlermeldungen der Seite, fehlgeschlagene Ladevorgänge, WebView-Version und Bildschirmmaße. Das Protokoll lässt sich als .txt speichern oder teilen und bleibt sonst auf dem Gerät.
+- Spiele laden erst, wenn der Player seine endgültige Größe hat. Das soll den schwarzen Bildschirm bei Querschläger und Stack & Siege beheben; falls nicht, hilft das Diagnoseprotokoll.
+- Die GitHub-Version enthält kein Google-Play-Spiele-SDK mehr und damit keinen unfreien Code.
+- TrueGames steht unter der GPL-3.0; die Lizenzseite in der App nennt das jetzt.
+
 ## 0.2.0
 Erste Version auf GitHub.
 - Katalog mit Querschläger, Stack & Siege und Polimetris; er lädt sich live und signiert von GitHub Pages.

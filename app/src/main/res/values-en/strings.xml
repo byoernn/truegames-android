@@ -237,4 +237,13 @@
     <string name="update_check">Check now</string>
     <string name="update_none">You have the latest version.</string>
     <string name="update_failed">GitHub cannot be reached right now.</string>
+    <string name="diag_title">Diagnostics</string>
+    <string name="diag_switch">Diagnostic mode</string>
+    <string name="diag_info">Logs technical details while you play: page error messages, failed loads, WebView version and screen size. The log stays on your device until you save or share it. Turn the mode off again when you are done.</string>
+    <string name="diag_size">Log: %1$d KB</string>
+    <string name="diag_save">Save as .txt</string>
+    <string name="diag_share">Share</string>
+    <string name="diag_clear">Delete</string>
+    <string name="diag_saved">Log saved.</string>
+    <string name="diag_save_failed">Saving did not work.</string>
 </resources>

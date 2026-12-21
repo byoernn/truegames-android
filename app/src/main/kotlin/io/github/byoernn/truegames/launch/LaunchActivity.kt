@@ -65,6 +65,8 @@ class LaunchActivity : ComponentActivity() {
         lifecycleScope.launch { start(raw) }
     }
 
+    private fun diagnose(): Boolean = io.github.byoernn.truegames.ui.settings.DiagSettings.enabled(this)
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_LIBRARY_ID, libraryId)
@@ -105,6 +107,7 @@ class LaunchActivity : ComponentActivity() {
                     profile = library.profileFor(entry, web.storageProfile),
                     readProgress = catalogEntry.truegamesProgress,
                     reportEmail = BuildConfig.REPORT_EMAIL,
+                    diagnose = diagnose(),
                 ))
             }
             else -> startLink(entry)
@@ -134,6 +137,7 @@ class LaunchActivity : ComponentActivity() {
             profile = library.profileFor(entry, null),
             readProgress = false, // own links never deliver data (spec 19.3)
             reportEmail = "",
+            diagnose = diagnose(),
         ))
     }
 
