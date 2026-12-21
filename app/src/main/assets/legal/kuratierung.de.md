@@ -9,6 +9,7 @@ Jedes Spiel im Katalog wird vor der Aufnahme von uns durchgespielt.
 - es kein Tracking ohne eigene Einwilligungslösung gibt,
 - es auf Android-Touchgeräten läuft,
 - die Inhalte höchstens USK 12 sind,
+- es ab USK 6 selbst einen Hinweis zu seinen Inhalten zeigt,
 - die Rechtsgrundlage dokumentiert ist (eigene Spiele, Open-Source-Lizenz oder schriftliche Erlaubnis).
 
 ## Das Siegel „Keine Käufe im Spiel“

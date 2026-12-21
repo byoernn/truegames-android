@@ -9,6 +9,7 @@ We play every catalog game through before adding it.
 - there is no tracking without its own consent solution,
 - it runs on Android touch devices,
 - content is rated USK 12 or lower,
+- from USK 6 on, the game shows its own content notice,
 - the legal basis is documented (own games, open-source licence or written permission).
 
 ## The "No purchases in the game" seal

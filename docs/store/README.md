@@ -39,9 +39,10 @@ Screenshots neu erzeugen: `./gradlew :app:recordRoborazziPlayDebug --tests '*Sto
 
 ## Zielgruppe und Inhalte
 
-- **Zielgruppe:** laut Konzept 16–17 und 18+. In Modus A ohne Werbung ginge auch „ab 13“
-  (13–15, 16–17, 18+). **Nie unter 13 auswählen**, sonst gilt die Familien-Richtlinie mit
-  eigenen Pflichten für WebViews und fremde Inhalte.
+- **Zielgruppe:** **13–15, 16–17, 18+** (Owner-Entscheidung „ab 13“). Nie unter 13 auswählen,
+  sonst gilt die Familien-Richtlinie mit eigenen Pflichten für WebViews und fremde Inhalte.
+- **Alters-Hinweise der Spiele:** Spiele ab USK 6 zeigen selbst einen Hinweis zu ihren Inhalten
+  (Kuratierungsregel im Katalog-Repo). Querschläger (USK 6) und Stack & Siege (USK 12) brauchen diesen Hinweis noch.
 - **Spricht die App Kinder an?** Nein.
 - **Altersfreigabe (IARC-Fragebogen):**
   - App-Typ: *Alle anderen App-Typen* (nicht „Spiel“).
