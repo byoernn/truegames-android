@@ -26,6 +26,13 @@ object AuthLink {
 
     data class Callback(val client: String, val code: String, val state: String)
 
+    /** Library entries of catalog games are "cat-<catalog id>"; truegames-id sends the catalog id as client. */
+    private const val CATALOG_PREFIX = "cat-"
+
+    /** Catalog id of a library entry, or null for links and apps the user added (no sign-in for those). */
+    fun catalogIdOf(entryId: String): String? =
+        entryId.takeIf { it.startsWith(CATALOG_PREFIX) }?.removePrefix(CATALOG_PREFIX)?.takeIf { CLIENT.matches(it) }
+
     private val VERSION = Regex("^[0-9A-Za-z.+-]{1,32}$")
 
     /** Appends ` TrueGames/<version>` to the WebView's user agent, once. */
@@ -67,23 +74,25 @@ object AuthLink {
 }
 
 /**
- * Accepts a callback only if this player started a sign-in for [entryId] within [windowMs], and only once.
+ * Accepts a callback only if this player started a sign-in for [catalogId] within [windowMs], and only once.
  * This stops a crafted link from pushing a foreign code into a game (login CSRF).
  */
-class AuthGate(private val entryId: String, private val windowMs: Long = 10 * 60_000L) {
+class AuthGate(private val catalogId: String?, private val windowMs: Long = 10 * 60_000L) {
     private var startedAt: Long? = null
 
     fun started(now: Long) { startedAt = now }
 
     fun accept(client: String, now: Long): Rejection? {
+        if (catalogId == null) return Rejection.NOT_CATALOG
         val at = startedAt ?: return Rejection.NOT_STARTED
-        if (client != entryId) return Rejection.OTHER_GAME
+        if (client != catalogId) return Rejection.OTHER_GAME
         if (now - at > windowMs || now < at) { startedAt = null; return Rejection.EXPIRED }
         startedAt = null
         return null
     }
 
     enum class Rejection(val text: String) {
+        NOT_CATALOG("kein Katalogspiel"),
         NOT_STARTED("keine Anmeldung gestartet"),
         OTHER_GAME("anderes Spiel"),
         EXPIRED("Anmeldung zu alt"),

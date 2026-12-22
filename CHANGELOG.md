@@ -3,6 +3,9 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.4.2
+- Anmeldung repariert: Die App hat den Rücksprung von truegames-id verworfen, weil sie die Bibliotheks-ID (`cat-…`) statt der Katalog-ID verglichen hat. Abgelehnte Rücksprünge stehen jetzt auch im Diagnoseprotokoll.
+
 ## 0.4.1
 - Der Spiel-Player gibt sich gegenüber Spielen als „TrueGames/<Version>“ zu erkennen (Zusatz im User-Agent). Spiele starten die Anmeldung dann zuverlässig mit Rücksprung in die App, statt im Browser-Tab weiterzulaufen.
 

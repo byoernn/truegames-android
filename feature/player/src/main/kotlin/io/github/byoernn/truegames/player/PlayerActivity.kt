@@ -74,8 +74,9 @@ class PlayerActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         request = readRequest(intent) ?: run { finish(); return }
         diag = DiagLog.of(this, request.diagnose)
-        authGate = AuthGate(request.entryId)
+        authGate = AuthGate(AuthLink.catalogIdOf(request.entryId))
         activeEntryId = request.entryId
+        activeDiag = diag
         if (diag.enabled) logSessionStart(savedInstanceState != null)
         requestedOrientation = when (request.orientation) {
             "portrait" -> ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
@@ -440,7 +441,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (activeEntryId == request.entryId) activeEntryId = null
+        if (activeEntryId == request.entryId) { activeEntryId = null; activeDiag = null }
         webView?.let { fullscreenHost.removeView(it); it.stopLoading(); it.destroy() }
         webView = null
         super.onDestroy()
@@ -502,6 +503,8 @@ class PlayerActivity : ComponentActivity() {
         /** Entry of the player in this process, for [AuthCallbackActivity]. */
         @Volatile var activeEntryId: String? = null
             internal set
+        /** Diagnose log of the running player, so the callback can log rejections. */
+        @Volatile internal var activeDiag: DiagLog? = null
         internal const val EXTRA_AUTH_CLIENT = "authClient"
         internal const val EXTRA_AUTH_CODE = "authCode"
         internal const val EXTRA_AUTH_STATE = "authState"

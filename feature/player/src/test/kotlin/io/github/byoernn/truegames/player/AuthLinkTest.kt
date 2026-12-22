@@ -46,7 +46,7 @@ class AuthLinkTest {
     }
 
     @Test fun gateAcceptsOnceForOwnEntryWithinWindow() {
-        val gate = AuthGate("kaesekaestchen", windowMs = 1000)
+        val gate = AuthGate(AuthLink.catalogIdOf("cat-kaesekaestchen"), windowMs = 1000)
         assertThat(gate.accept("kaesekaestchen", 0)).isEqualTo(AuthGate.Rejection.NOT_STARTED)
         gate.started(100)
         assertThat(gate.accept("querschlaeger", 200)).isEqualTo(AuthGate.Rejection.OTHER_GAME)
@@ -62,5 +62,20 @@ class AuthLinkTest {
         assertThat(marked).isEqualTo("$base TrueGames/0.4.1")
         assertThat(AuthLink.markUserAgent(marked, "0.4.1")).isEqualTo(marked)
         assertThat(AuthLink.markUserAgent(base, "bad version!")).endsWith(" TrueGames/0")
+    }
+
+    @Test fun catalogIdComesFromLibraryEntry() {
+        // Regression 0.4.1: the player runs with the library id, truegames-id sends the catalog id.
+        assertThat(AuthLink.catalogIdOf("cat-kaesekaestchen")).isEqualTo("kaesekaestchen")
+        assertThat(AuthLink.catalogIdOf("cat-stack-td")).isEqualTo("stack-td")
+        assertThat(AuthLink.catalogIdOf("kaesekaestchen")).isNull()
+        assertThat(AuthLink.catalogIdOf("url-1234")).isNull()
+        assertThat(AuthLink.catalogIdOf("cat-")).isNull()
+    }
+
+    @Test fun gateRejectsNonCatalogEntries() {
+        val gate = AuthGate(AuthLink.catalogIdOf("url-1234"))
+        gate.started(0)
+        assertThat(gate.accept("url-1234", 1)).isEqualTo(AuthGate.Rejection.NOT_CATALOG)
     }
 }
