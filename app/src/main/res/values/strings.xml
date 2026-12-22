@@ -240,11 +240,24 @@
     <string name="update_failed">GitHub ist gerade nicht erreichbar.</string>
     <string name="diag_title">Diagnose</string>
     <string name="diag_switch">Diagnosemodus</string>
-    <string name="diag_info">Protokolliert beim Spielen technische Details: Fehlermeldungen der Seite, fehlgeschlagene Ladevorgänge, WebView-Version und Bildschirmmaße. Das Protokoll bleibt auf deinem Gerät, bis du es speicherst oder teilst. Schalte den Modus nach der Fehlersuche wieder aus.</string>
+    <string name="diag_info">Protokolliert beim Spielen technische Details: Fehlermeldungen der Seite, fehlgeschlagene Ladevorgänge, WebView-Version und Bildschirmmaße. Das Protokoll bleibt auf deinem Gerät, bis du es speicherst, teilst oder sendest. Nach 24 Stunden schaltet sich der Modus selbst aus.</string>
     <string name="diag_size">Protokoll: %1$d KB</string>
     <string name="diag_save">Als .txt speichern</string>
     <string name="diag_share">Teilen</string>
     <string name="diag_clear">Löschen</string>
     <string name="diag_saved">Protokoll gespeichert.</string>
+    <string name="diag_run">Lauf-ID: %1$s</string>
+    <string name="diag_active">Diagnose aktiv · %1$s</string>
+    <string name="diag_stop">Beenden</string>
+    <string name="diag_send">An Diagnose senden</string>
+    <string name="diag_send_title">An den Diagnosedienst senden?</string>
+    <string name="diag_send_text">%1$d Einträge in %2$d Teilen, etwa %3$d KB, mit der Lauf-ID %4$s. Gesendet werden nur technische Einträge: ohne IP-Adresse, ohne Namen, ohne Textproben der Spielseiten und ohne Parameter in Adressen. Der Dienst von TrueGames bei Cloudflare löscht sie nach höchstens 7 Tagen. Vorschau:</string>
+    <string name="diag_send_confirm">Senden</string>
+    <string name="diag_cancel">Abbrechen</string>
+    <string name="diag_sending">Wird gesendet …</string>
+    <string name="diag_sent">Gesendet: %1$d Einträge angenommen, %2$d abgelehnt. Nenne der Fehlersuche die Lauf-ID %3$s.</string>
+    <string name="diag_send_failed">Senden hat nicht geklappt (%1$s). Das Protokoll bleibt auf dem Gerät, du kannst es auch als .txt teilen.</string>
+    <string name="diag_copy">Lauf-ID kopieren</string>
+    <string name="diag_copied">Lauf-ID kopiert.</string>
     <string name="diag_save_failed">Speichern hat nicht geklappt.</string>
 </resources>

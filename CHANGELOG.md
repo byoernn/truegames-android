@@ -3,6 +3,12 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.5.0
+- Gemeinsame TrueGames-Diagnose: „An Diagnose senden“ überträgt das Protokoll nach einer Vorschau an den Diagnosedienst (Format OpenTelemetry). Danach nennst du nur noch die Lauf-ID.
+- Lauf-ID pro Einschalten, Hinweisband „Diagnose aktiv“ mit „Beenden“, automatisches Ausschalten nach 24 Stunden.
+- Gesendete und gespeicherte Protokolle sind geschwärzt: ohne Textproben der Spielseiten, ohne Parameter in Adressen, ohne Tokens und Partie-Codes.
+- Spiele können bei eingeschalteter Diagnose eigene Einträge über `window.TrueGames` anhängen, nur von ihren eigenen Adressen.
+
 ## 0.4.2
 - Anmeldung repariert: Die App hat den Rücksprung von truegames-id verworfen, weil sie die Bibliotheks-ID (`cat-…`) statt der Katalog-ID verglichen hat. Abgelehnte Rücksprünge stehen jetzt auch im Diagnoseprotokoll.
 

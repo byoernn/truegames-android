@@ -42,6 +42,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.ProfileStore
 import org.json.JSONArray
+import io.github.byoernn.truegames.model.DiagOtlp
 
 /**
  * Plays one web/PWA game in a hardened WebView (spec FR-4). Runs in process ":player".
@@ -172,6 +173,20 @@ class PlayerActivity : ComponentActivity() {
             val origins = request.allowedHosts.map { "https://$it" }.toSet()
             runCatching { WebViewCompat.addDocumentStartJavaScript(wv, DIAG_CAPTURE_JS, origins) }
                 .onFailure { diag.line("diag", "Fehler-Erfassung nicht möglich: $it") }
+        }
+        if (diag.enabled && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            // window.TrueGames (diagnose.md 7, spec 19.4): only while diagnose mode is on, only for the entry's own
+            // origins. The WebView enforces the origins and tells us the verified sender.
+            val origins = request.allowedHosts.map { "https://$it" }.toSet()
+            runCatching {
+                WebViewCompat.addWebMessageListener(wv, "TrueGames", origins) { _, message, sourceOrigin, isMainFrame, _ ->
+                    onGameMessage(message.data, sourceOrigin, isMainFrame)
+                }
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                    WebViewCompat.addDocumentStartJavaScript(wv, API_VERSION_JS, origins)
+                }
+                diag.line("diag", "window.TrueGames bereit für ${origins.joinToString()}")
+            }.onFailure { diag.line("diag", "window.TrueGames nicht möglich: $it") }
         }
         return wv
     }
@@ -475,6 +490,22 @@ class PlayerActivity : ComponentActivity() {
 
     // ---- Diagnose mode ----
 
+    private val gameMessageTimes = ArrayDeque<Long>()
+
+    /** A message from the game via window.TrueGames: appended to the diagnose log, at most 10 per second. */
+    private fun onGameMessage(data: String?, sourceOrigin: Uri, isMainFrame: Boolean) {
+        if (!diag.enabled || !isMainFrame) return
+        val host = sourceOrigin.host ?: return
+        if (sourceOrigin.scheme != "https" || request.allowedHosts.none { it.equals(host, ignoreCase = true) }) return
+        val now = SystemClock.elapsedRealtime()
+        while (gameMessageTimes.isNotEmpty() && now - gameMessageTimes.first() > 1_000) gameMessageTimes.removeFirst()
+        if (gameMessageTimes.size >= MAX_GAME_MESSAGES_PER_S) return
+        gameMessageTimes.addLast(now)
+        val lines = DiagOtlp.gameLines(data)
+        if (lines == null) { diag.line("diag", "Nachricht vom Spiel ignoriert (kein gültiges diag-Format)"); return }
+        lines.forEach { (tag, text) -> diag.line(tag, text) }
+    }
+
     private fun logSessionStart(recreated: Boolean) {
         diag.section("Spielstart ${request.title} (${request.entryId})${if (recreated) " – nach Neuaufbau der Ansicht" else ""}")
         val app = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
@@ -532,6 +563,8 @@ class PlayerActivity : ComponentActivity() {
     +' sw='+(navigator.serviceWorker&&navigator.serviceWorker.controller?navigator.serviceWorker.controller.scriptURL:'keiner')
     +' sprache='+navigator.language+' ua="'+navigator.userAgent+'"';
 }catch(e){return 'Probe-Fehler: '+e;}})()"""
+        private const val MAX_GAME_MESSAGES_PER_S = 10
+        private const val API_VERSION_JS = "(function(){try{if(window.TrueGames&&!window.TrueGames.apiVersion)window.TrueGames.apiVersion=1;}catch(e){}})();"
         private const val SLOW_MS = 10_000L
         private const val LAYOUT_WAIT_MS = 2_000L
         private const val MAX_PROGRESS_BYTES = 64 * 1024

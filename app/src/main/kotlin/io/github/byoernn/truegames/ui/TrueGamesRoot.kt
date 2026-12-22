@@ -2,6 +2,7 @@ package io.github.byoernn.truegames.ui
 
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -99,7 +100,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
     }
 
     Scaffold(
-        topBar = { update?.let { UpdateBanner(it, updateVm::dismiss) } },
+        topBar = { Column { io.github.byoernn.truegames.ui.settings.DiagBanner(); update?.let { UpdateBanner(it, updateVm::dismiss) } } },
         bottomBar = {
             NavigationBar {
                 Tab.entries.forEach { tab ->
