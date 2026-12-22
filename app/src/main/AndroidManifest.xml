@@ -86,5 +86,23 @@
             android:process=":player"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
             android:theme="@style/Theme.TrueGames.Player" />
+
+        <!-- Return from sign-in at truegames-id (verified App Link, truegames-core architektur.md 6.2).
+             Same process as the player, no UI, never in recents. -->
+        <activity
+            android:name="io.github.byoernn.truegames.player.AuthCallbackActivity"
+            android:exported="true"
+            android:process=":player"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="truegames-id.byoernn.workers.dev" android:path="/app/callback" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

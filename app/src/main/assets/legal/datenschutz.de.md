@@ -6,13 +6,14 @@ Kurz gesagt: TrueGames hat kein Konto, kein Analytics, kein Crash-SDK und keine 
 - Deine Bibliothek, Spielzeiten und die Erfolge der Spiele speichert die App nur lokal.
 - Die Liste der Apps, die du hinzufügst, verlässt dein Gerät nie. Sie ist auch von der Android-Datensicherung ausgeschlossen.
 - Spielstände speichern die Spiele selbst. TrueGames liest nur die optionale Fortschrittsdatei eines geprüften Spiels (Schlüssel `truegames.progress`), um Erfolge anzuzeigen.
-- **Diagnosemodus:** Nur wenn du ihn einschaltest, schreibt die App ein technisches Protokoll (Fehlermeldungen, Adressen der geladenen Seiten, Geräte- und WebView-Version) auf dein Gerät. Es verlässt das Gerät nur, wenn du es selbst speicherst oder teilst.
+- **Diagnosemodus:** Nur wenn du ihn einschaltest, schreibt die App ein technisches Protokoll (Fehlermeldungen, Adressen der geladenen Seiten ohne Parameter, Geräte- und WebView-Version) auf dein Gerät. Es verlässt das Gerät nur, wenn du es selbst speicherst oder teilst.
 
 ## Verbindungen, die die App aufbaut
 - **Katalog:** Die App lädt den signierten Katalog und seine Bilder von {{CATALOG_HOST}}. Der Anbieter des Hosts sieht dabei deine IP-Adresse, wie bei jedem Webseitenaufruf.
 - **Spielen:** Beim Start eines Spiels verbindet sich die App mit dem Server dieses Spiels.
 - **Link hinzufügen:** Beim Prüfen eines Links ruft die App die Seite direkt von deinem Gerät ab, um Name und Bild zu lesen.
 - **Update-Prüfung (nur die Version von GitHub):** Einmal am Tag fragt die App bei api.github.com nach, ob es eine neue Version gibt. GitHub sieht dabei deine IP-Adresse. Die Version aus dem Play Store macht das nicht.
+- **Anmeldung in Spielen:** TrueGames selbst hat kein Konto. Startet ein Spiel die Anmeldung beim Dienst truegames-id, öffnet die App sie im Browser-Tab. Danach gibt die App einen Einmal-Code nur an dieses Spiel weiter und speichert ihn nicht. Android prüft bei der Installation über truegames-id.byoernn.workers.dev, dass dieser Rücksprung zur App gehört.
 - **Safe Browsing:** Der Spiel-Player nutzt Google Safe Browsing, um gefährliche Seiten zu erkennen. Dafür übermittelt Android verkürzte Prüfsummen von Adressen an Google.
 - **Google Play Spiele (falls aktiv):** Freigeschaltete TrueGames-Erfolge werden an Google Play Spiele übertragen, wenn du dort angemeldet bist.
 

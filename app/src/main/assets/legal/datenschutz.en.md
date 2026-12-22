@@ -6,13 +6,14 @@ In short: TrueGames has no account, no analytics, no crash SDK and no ads. Your 
 - The app stores your library, play times and game achievements locally only.
 - The list of apps you add never leaves your device and is excluded from Android backup.
 - Games save their own progress. TrueGames only reads the optional progress file of a curated game (key `truegames.progress`) to show achievements.
-- **Diagnostic mode:** Only when you turn it on, the app writes a technical log (error messages, addresses of loaded pages, device and WebView version) to your device. It leaves the device only if you save or share it yourself.
+- **Diagnostic mode:** Only when you turn it on, the app writes a technical log (error messages, addresses of loaded pages without parameters, device and WebView version) to your device. It leaves the device only if you save or share it yourself.
 
 ## Connections the app makes
 - **Catalog:** the app loads the signed catalog and its images from {{CATALOG_HOST}}. The host sees your IP address, as with any web request.
 - **Playing:** starting a game connects to that game's server.
 - **Adding a link:** checking a link fetches the page directly from your device to read its name and image.
 - **Update check (GitHub version only):** Once a day the app asks api.github.com whether a new version exists. GitHub sees your IP address. The Play Store version does not do this.
+- **Sign-in in games:** TrueGames itself has no account. When a game starts sign-in with the truegames-id service, the app opens it in a browser tab. Afterwards the app passes a one-time code to that game only and does not store it. On installation, Android checks via truegames-id.byoernn.workers.dev that this return link belongs to the app.
 - **Safe Browsing:** the game player uses Google Safe Browsing to detect dangerous pages; Android sends shortened hashes of addresses to Google.
 - **Google Play Games (if enabled):** unlocked TrueGames achievements are sent to Google Play Games when you are signed in there.
 

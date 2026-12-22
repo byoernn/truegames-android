@@ -36,5 +36,13 @@ class DiagLog(private val file: File, val enabled: Boolean) {
 
         fun file(context: Context) = File(context.filesDir, "diagnose/protokoll.txt")
         fun of(context: Context, enabled: Boolean) = DiagLog(file(context), enabled)
+
+        /** URL without query and fragment values: those can hold one-time codes or player data. */
+        fun safeUrl(url: String?): String {
+            if (url == null) return "-"
+            val noFragment = url.substringBefore('#')
+            val base = noFragment.substringBefore('?')
+            return base + (if (noFragment.length != base.length) "?…" else "") + (if (url.length != noFragment.length) "#…" else "")
+        }
     }
 }

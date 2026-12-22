@@ -61,6 +61,7 @@ class PlayerActivity : ComponentActivity() {
     private var lastProgress: String? = null
     private var loadStartedAt = 0L
     private lateinit var diag: DiagLog
+    private lateinit var authGate: AuthGate
 
     // Compose-observed UI state
     private var phase by mutableStateOf(PlayerStateMachine.Phase.LOADING)
@@ -73,6 +74,8 @@ class PlayerActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         request = readRequest(intent) ?: run { finish(); return }
         diag = DiagLog.of(this, request.diagnose)
+        authGate = AuthGate(request.entryId)
+        activeEntryId = request.entryId
         if (diag.enabled) logSessionStart(savedInstanceState != null)
         requestedOrientation = when (request.orientation) {
             "portrait" -> ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
@@ -147,6 +150,14 @@ class PlayerActivity : ComponentActivity() {
             WebSettingsCompat.setSafeBrowsingEnabled(wv.settings, true)
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false)
+        // Passkeys (way B) only for entries that load truegames-id pages in the player themselves.
+        // Other games get no access to the app's sign-in credentials.
+        if (request.allowedHosts.any { it.equals(AuthLink.ID_HOST, ignoreCase = true) }) {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+                WebSettingsCompat.setWebAuthenticationSupport(wv.settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP)
+                diag.line("anmeldung", "Passkeys in der WebView eingeschaltet")
+            } else diag.line("anmeldung", "Passkeys: WebView unterstützt WebAuthn nicht")
+        }
         wv.setDownloadListener { _, _, _, _, _ ->
             Toast.makeText(this, R.string.player_download_blocked, Toast.LENGTH_SHORT).show()
         }
@@ -164,22 +175,28 @@ class PlayerActivity : ComponentActivity() {
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
             val url = req.url.toString()
-            diag.line("nav", "${UrlPolicy.decide(url, request.allowedHosts)} ${if (req.isForMainFrame) "main" else "sub"} $url")
+            diag.line("nav", "${UrlPolicy.decide(url, request.allowedHosts)} ${if (req.isForMainFrame) "main" else "sub"} ${DiagLog.safeUrl(url)}")
             return when (UrlPolicy.decide(url, request.allowedHosts)) {
                 UrlDecision.LOAD_IN_PLAYER -> false
-                UrlDecision.CUSTOM_TAB -> { if (req.isForMainFrame) openCustomTab(url); true }
+                UrlDecision.CUSTOM_TAB -> {
+                    if (req.isForMainFrame) {
+                        if (AuthLink.isLoginStart(url)) { authGate.started(SystemClock.elapsedRealtime()); diag.line("anmeldung", "gestartet im Custom Tab") }
+                        openCustomTab(url)
+                    }
+                    true
+                }
                 UrlDecision.CONFIRM_EXTERNAL -> { pendingExternal = url; pause(); true }
                 UrlDecision.BLOCK -> true
             }
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-            diag.line("page", "start $url")
+            diag.line("page", "start ${DiagLog.safeUrl(url)}")
             awayFromStart = !sameDocument(url, request.url)
         }
 
         override fun onPageFinished(view: WebView, url: String) {
-            diag.line("page", "fertig nach ${SystemClock.elapsedRealtime() - loadStartedAt} ms: $url")
+            diag.line("page", "fertig nach ${SystemClock.elapsedRealtime() - loadStartedAt} ms: ${DiagLog.safeUrl(url)}")
             if (diag.enabled) {
                 fullscreenHost.postDelayed({ probe("3 s nach Laden") }, 3_000)
                 fullscreenHost.postDelayed({ probe("10 s nach Laden") }, 10_000)
@@ -190,16 +207,16 @@ class PlayerActivity : ComponentActivity() {
         }
 
         override fun onReceivedError(view: WebView, req: WebResourceRequest, error: WebResourceError) {
-            diag.line("netz", "Fehler ${error.errorCode} \"${error.description}\" ${if (req.isForMainFrame) "HAUPTSEITE " else ""}${req.url}")
+            diag.line("netz", "Fehler ${error.errorCode} \"${error.description}\" ${if (req.isForMainFrame) "HAUPTSEITE " else ""}${DiagLog.safeUrl(req.url.toString())}")
             if (req.isForMainFrame) { machine.loadFailed(); sync() }
         }
 
         override fun onReceivedHttpError(view: WebView, req: WebResourceRequest, resp: WebResourceResponse) {
-            diag.line("http", "${resp.statusCode} ${resp.reasonPhrase.orEmpty()} ${if (req.isForMainFrame) "HAUPTSEITE " else ""}${req.url}")
+            diag.line("http", "${resp.statusCode} ${resp.reasonPhrase.orEmpty()} ${if (req.isForMainFrame) "HAUPTSEITE " else ""}${DiagLog.safeUrl(req.url.toString())}")
         }
 
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
-            diag.line("ssl", "Zertifikatsfehler ${error.primaryError} ${error.url}")
+            diag.line("ssl", "Zertifikatsfehler ${error.primaryError} ${DiagLog.safeUrl(error.url)}")
             handler.cancel()
         }
 
@@ -277,7 +294,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun startLoading(wv: WebView) {
-        diag.line("page", "lade ${request.url} (WebView ${wv.width}×${wv.height} px)")
+        diag.line("page", "lade ${DiagLog.safeUrl(request.url)} (WebView ${wv.width}×${wv.height} px)")
         wv.loadUrl(request.url)
     }
 
@@ -405,7 +422,22 @@ class PlayerActivity : ComponentActivity() {
         webView?.saveState(outState)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val client = intent.getStringExtra(EXTRA_AUTH_CLIENT) ?: return
+        val code = intent.getStringExtra(EXTRA_AUTH_CODE) ?: return
+        val state = intent.getStringExtra(EXTRA_AUTH_STATE) ?: return
+        val rejected = authGate.accept(client, SystemClock.elapsedRealtime())
+        if (rejected != null) { diag.line("anmeldung", "Rücksprung abgelehnt: ${rejected.text}"); return }
+        val url = runCatching { AuthLink.returnUrl(request.url, code, state) }.getOrNull() ?: return
+        val wv = webView ?: return
+        diag.line("anmeldung", "Rücksprung angenommen, gebe Code an das Spiel")
+        if (machine.phase == PlayerStateMachine.Phase.MENU) resumeFromMenu()
+        wv.loadUrl(url)
+    }
+
     override fun onDestroy() {
+        if (activeEntryId == request.entryId) activeEntryId = null
         webView?.let { fullscreenHost.removeView(it); it.stopLoading(); it.destroy() }
         webView = null
         super.onDestroy()
@@ -446,7 +478,7 @@ class PlayerActivity : ComponentActivity() {
         val dm = resources.displayMetrics
         diag.line("gerät", "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
         diag.line("app", "$packageName ${app?.versionName}")
-        diag.line("webview", "${web?.packageName} ${web?.versionName}, Profile: ${WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)}, Startskript: ${WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)}")
+        diag.line("webview", "${web?.packageName} ${web?.versionName}, Profile: ${WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)}, Startskript: ${WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)}, WebAuthn: ${WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)}")
         diag.line("bild", "${dm.widthPixels}×${dm.heightPixels} px, Dichte ${dm.density}")
         diag.line("spiel", "url=${request.url} hosts=${request.allowedHosts} ausrichtung=${request.orientation} profil=${request.profile} fortschritt=${request.readProgress}")
     }
@@ -464,6 +496,13 @@ class PlayerActivity : ComponentActivity() {
     private fun sameDocument(a: String, b: String) = a.substringBefore('#').trimEnd('/') == b.substringBefore('#').trimEnd('/')
 
     companion object {
+        /** Entry of the player in this process, for [AuthCallbackActivity]. */
+        @Volatile var activeEntryId: String? = null
+            internal set
+        internal const val EXTRA_AUTH_CLIENT = "authClient"
+        internal const val EXTRA_AUTH_CODE = "authCode"
+        internal const val EXTRA_AUTH_STATE = "authState"
+
         private const val DIAG_CAPTURE_JS = """(function(){
   addEventListener('error', function(e){
     var t = e.target;

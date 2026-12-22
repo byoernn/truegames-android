@@ -30,4 +30,11 @@ class DiagLogTest {
         assertThat(f.length()).isAtMost(400_000L)
         assertThat(f.readText()).startsWith("… (älterer Teil gekürzt)")
     }
+
+    @Test fun safeUrlHidesQueryAndFragment() {
+        assertThat(DiagLog.safeUrl("https://a.example/p/#/anmeldung?code=geheim&state=s")).isEqualTo("https://a.example/p/#…")
+        assertThat(DiagLog.safeUrl("https://a.example/login?code=geheim")).isEqualTo("https://a.example/login?…")
+        assertThat(DiagLog.safeUrl("https://a.example/")).isEqualTo("https://a.example/")
+        assertThat(DiagLog.safeUrl(null)).isEqualTo("-")
+    }
 }

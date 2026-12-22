@@ -3,6 +3,11 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.4.0
+- Anmeldung in Spielen über truegames-id: Startet ein Spiel die Anmeldung, öffnet sie sich im Browser-Tab. Danach springt die App zurück ins Spiel und gibt einen Einmal-Code nur an dieses Spiel weiter. So funktionieren auch Google und Microsoft, die eine Anmeldung direkt im Spiel sperren.
+- Passkeys im Spiel, wenn ein Spiel die Anmeldeseiten von truegames-id selbst im Player lädt und die WebView das unterstützt.
+- Das Diagnoseprotokoll schreibt Adressen ohne Parameter, damit keine Einmal-Codes oder Spielerdaten darin landen.
+
 ## 0.3.1
 - Schwarzer Bildschirm behoben: Das Spielfeld wurde ohne feste Größe eingebettet und blieb 0 Pixel groß. Spiele, die ihre Grafik an die Fenstergröße anpassen (Querschläger, Stack & Siege), hatten dadurch keine Fläche. In 0.3.0 lud deshalb gar kein Spiel mehr. Jetzt füllt das Spielfeld immer den Bildschirm, und spätestens nach 2 Sekunden lädt das Spiel auf jeden Fall.
 
