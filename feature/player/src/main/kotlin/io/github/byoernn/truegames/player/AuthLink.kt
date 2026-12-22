@@ -26,6 +26,15 @@ object AuthLink {
 
     data class Callback(val client: String, val code: String, val state: String)
 
+    private val VERSION = Regex("^[0-9A-Za-z.+-]{1,32}$")
+
+    /** Appends ` TrueGames/<version>` to the WebView's user agent, once. */
+    fun markUserAgent(base: String?, version: String?): String {
+        val clean = (base ?: "").replace(Regex(" TrueGames/\\S+"), "").trimEnd()
+        val v = version?.takeIf { VERSION.matches(it) } ?: "0"
+        return "$clean TrueGames/$v".trimStart()
+    }
+
     /** True if a navigation goes to truegames-id, i.e. a sign-in starts. */
     fun isLoginStart(url: String): Boolean {
         val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return false

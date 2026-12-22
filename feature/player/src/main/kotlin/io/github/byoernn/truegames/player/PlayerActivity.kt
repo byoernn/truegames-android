@@ -145,6 +145,9 @@ class PlayerActivity : ComponentActivity() {
             setGeolocationEnabled(false)
             builtInZoomControls = false
             cacheMode = WebSettings.LOAD_DEFAULT
+            // Lets games recognise the TrueGames player, e.g. to start sign-in with app=1 (AuthLink).
+            userAgentString = AuthLink.markUserAgent(userAgentString,
+                runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull())
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
             WebSettingsCompat.setSafeBrowsingEnabled(wv.settings, true)

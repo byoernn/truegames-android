@@ -3,6 +3,9 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.4.1
+- Der Spiel-Player gibt sich gegenüber Spielen als „TrueGames/<Version>“ zu erkennen (Zusatz im User-Agent). Spiele starten die Anmeldung dann zuverlässig mit Rücksprung in die App, statt im Browser-Tab weiterzulaufen.
+
 ## 0.4.0
 - Anmeldung in Spielen über truegames-id: Startet ein Spiel die Anmeldung, öffnet sie sich im Browser-Tab. Danach springt die App zurück ins Spiel und gibt einen Einmal-Code nur an dieses Spiel weiter. So funktionieren auch Google und Microsoft, die eine Anmeldung direkt im Spiel sperren.
 - Passkeys im Spiel, wenn ein Spiel die Anmeldeseiten von truegames-id selbst im Player lädt und die WebView das unterstützt.

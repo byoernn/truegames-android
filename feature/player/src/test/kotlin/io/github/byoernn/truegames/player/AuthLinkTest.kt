@@ -55,4 +55,12 @@ class AuthLinkTest {
         gate.started(1000)
         assertThat(gate.accept("kaesekaestchen", 2001)).isEqualTo(AuthGate.Rejection.EXPIRED)
     }
+
+    @Test fun userAgentGetsTrueGamesMarkOnce() {
+        val base = "Mozilla/5.0 (Linux; Android 15; wv) AppleWebKit/537.36 Chrome/159.0 Mobile Safari/537.36"
+        val marked = AuthLink.markUserAgent(base, "0.4.1")
+        assertThat(marked).isEqualTo("$base TrueGames/0.4.1")
+        assertThat(AuthLink.markUserAgent(marked, "0.4.1")).isEqualTo(marked)
+        assertThat(AuthLink.markUserAgent(base, "bad version!")).endsWith(" TrueGames/0")
+    }
 }
