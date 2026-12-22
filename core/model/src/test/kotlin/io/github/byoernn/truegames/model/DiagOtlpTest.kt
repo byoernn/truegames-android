@@ -76,6 +76,8 @@ class DiagOtlpTest {
         assertThat(req[0]).doesNotContain("Abc123")
         assertThat(req[0]).doesNotContain("Anna")
         assertThat(req[0]).contains("cat-querschlaeger")
+        assertThat(req[0]).contains("\"app.section\"")
+        assertThat(req[0]).doesNotContain("app.----")
     }
 
     @Test fun splitsIntoBoundedRequests() {

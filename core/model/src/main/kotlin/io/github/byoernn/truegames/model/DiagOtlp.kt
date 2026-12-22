@@ -126,7 +126,7 @@ object DiagOtlp {
                 val k = kv.substringBefore('=')
                 if (k in ALLOWED_ATTRIBUTES && k !in setOf("truegames.tag", "truegames.entry_id", "event.name")) attrs += k to kv.substringAfter('=')
             }
-        } else attrs += "event.name" to "app.${line.tag}"
+        } else attrs += "event.name" to (if (line.tag == "----") "app.section" else "app.${line.tag}")
         return buildJsonObject {
             put("timeUnixNano", line.timeNanos.toString())
             put("severityNumber", sev.number)
