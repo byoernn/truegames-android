@@ -51,7 +51,7 @@ import java.io.File
 /**
  * Plays one web/PWA game in a hardened WebView (spec FR-4). Runs in process ":player".
  * No ads, no JavaScript interface, no file/content access, foreign hosts in a Custom Tab.
- * Exception: a game may ask for one picture via <input type="file" accept="image/*">; the person picks it
+ * Exception: a game may ask for one picture via an image file input; the person picks it
  * in the system photo picker or takes it with the camera app (no permission needed, see FilePickPolicy).
  */
 class PlayerActivity : ComponentActivity() {
