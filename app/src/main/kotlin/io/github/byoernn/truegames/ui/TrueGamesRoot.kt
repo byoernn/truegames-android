@@ -9,7 +9,14 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -89,6 +96,13 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val updateVm: UpdateViewModel = hiltViewModel()
     val update by updateVm.available.collectAsStateWithLifecycle()
+    val latestUpdate by updateVm.latest.collectAsStateWithLifecycle()
+    val startUpdate by vm.startUpdate.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val catalogUpdated = stringResource(R.string.catalog_updated_on_start)
+    LaunchedEffect(startUpdate) {
+        if (startUpdate != null) { vm.startUpdateShown(); snackbar.showSnackbar(catalogUpdated) }
+    }
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
     val openDetail: (String) -> Unit = { nav.navigate("detail/$it") }
@@ -100,6 +114,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = { Column { io.github.byoernn.truegames.ui.settings.DiagBanner(); update?.let { UpdateBanner(it, updateVm::dismiss) } } },
         bottomBar = {
             NavigationBar {
@@ -107,7 +122,12 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
                     NavigationBarItem(
                         selected = current == tab.route,
                         onClick = { nav.tab(tab.route) },
-                        icon = { Icon(tab.icon, contentDescription = null) },
+                        icon = {
+                            if (tab == Tab.SETTINGS && latestUpdate != null) {
+                                val hint = stringResource(R.string.update_badge, latestUpdate!!.version)
+                                BadgedBox(badge = { Badge(Modifier.semantics { contentDescription = hint }) }) { Icon(tab.icon, contentDescription = null) }
+                            } else Icon(tab.icon, contentDescription = null)
+                        },
                         label = { Text(stringResource(tab.label)) },
                     )
                 }

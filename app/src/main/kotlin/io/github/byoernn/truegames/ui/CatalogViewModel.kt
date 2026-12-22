@@ -55,9 +55,18 @@ class CatalogViewModel @Inject constructor(
     val ui: StateFlow<CatalogUi> = combine(repository.state, connectivity.online, category, ::build)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), build(repository.state.value, connectivity.isOnline(), null))
 
+    private val _startUpdate = MutableStateFlow<Long?>(null)
+    /** Catalog version loaded at this app start, for a short note; null when nothing changed. */
+    val startUpdate: StateFlow<Long?> = _startUpdate
+
     init {
-        viewModelScope.launch { repository.refresh() } // only if the cache is older than 6 h
+        // At every app start: cheap thanks to ETag (304 when unchanged).
+        viewModelScope.launch {
+            (repository.refresh(force = true) as? RefreshResult.Updated)?.let { _startUpdate.value = it.version }
+        }
     }
+
+    fun startUpdateShown() { _startUpdate.value = null }
 
     fun selectCategory(id: String?) { category.value = id }
 

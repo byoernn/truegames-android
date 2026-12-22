@@ -3,6 +3,11 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.6.0
+
+- Prüfung beim App-Start: Die App lädt bei jedem Start den Katalog neu. Ist er unverändert, kostet das nur eine kurze Anfrage (ETag). Gibt es einen neuen Katalog, erscheint kurz „Katalog aktualisiert“.
+- Neue App-Version (nur GitHub-Version): Die App fragt bei jedem Start nach, höchstens alle 15 Minuten (vorher einmal am Tag). Gibt es eine neue Version, erscheint oben das Band mit „Herunterladen“, und der Reiter „Einstellungen“ bekommt einen roten Punkt. „Später“ blendet das Band bis zur nächsten Version aus. Der rote Punkt und der Download-Knopf in den Einstellungen bleiben, bis die neue Version installiert ist.
+
 ## 0.5.1
 
 - Anmeldung bei truegames-id öffnet im Custom Tab bevorzugt Chrome, wenn installiert, sonst den Standardbrowser. Grund: Manche Browser, zum Beispiel Ecosia, bieten im Custom Tab keine Passkeys an. Andere Links aus den Spielen öffnen weiter im Standardbrowser. Das Diagnoseprotokoll nennt den genutzten Browser.

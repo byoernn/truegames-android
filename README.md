@@ -8,7 +8,7 @@ Spezifikation: `anforderungen_v3_2.md` im Konzept-Ordner. Katalogdaten: Repo `tr
 ## Installieren
 
 - **Direkt:** Unter [Releases](../../releases/latest) die Datei `TrueGames-x.y.z.apk` herunterladen, öffnen und
-  „Aus dieser Quelle installieren“ erlauben. Die App meldet neue Versionen selbst (einmal am Tag, nur ein Hinweis
+  „Aus dieser Quelle installieren“ erlauben. Die App meldet neue Versionen selbst (bei jedem Start, nur ein Hinweis
   mit Download-Link; sie installiert nichts allein).
 - **Obtainium:** In [Obtainium](https://github.com/ImranR98/Obtainium) „App hinzufügen“ und die Adresse dieses
   Repos eintragen. Obtainium installiert neue Releases dann automatisch.
@@ -57,7 +57,7 @@ Screenshots entstehen ohne Emulator per Robolectric/Roborazzi: `./gradlew :app:r
   Das Skript kopiert auch die signierten Testvektoren nach `core/data/src/test/resources/vectors`.
 - Online: Gradle-Properties `truegames.catalogBaseUrl`, `truegames.catalogKeys` (aktiv,reserve) und
   `truegames.configKeys`. Ohne sie zeigt die App nur den mitgelieferten Katalog.
-- Abruf beim Start, wenn der Cache älter als 6 h ist, täglich per WorkManager und über „Jetzt aktualisieren“.
+- Abruf bei jedem App-Start (dank ETag meist nur „304 unverändert“), täglich per WorkManager und über „Jetzt aktualisieren“.
   Ein Katalog wird nur mit gültiger Signatur und höherer Version übernommen. Der Cache wird bei jedem Start neu geprüft.
 
 ## Aufbau
@@ -74,7 +74,7 @@ Screenshots entstehen ohne Emulator per Robolectric/Roborazzi: `./gradlew :app:r
 ## Varianten
 
 - Flavor `play`: Play-Store-Build ohne `REQUEST_INSTALL_PACKAGES` und ohne eigene Update-Prüfung.
-- Flavor `github` (`.github`): Release-APK für GitHub/Obtainium, signiert aus Secrets, mit täglichem Update-Hinweis.
+- Flavor `github` (`.github`): Release-APK für GitHub/Obtainium, signiert aus Secrets, mit Update-Hinweis beim Start.
 - Version aus `version.txt`; `versionCode` = Major·10000 + Minor·100 + Patch.
 - `debug` (`.debug`), `beta` (`.beta`, minifiziert, mit Debug-Schlüssel signiert, für den Closed Test) und `release`.
 - **Modus A** (privat, werbefrei): `release` enthält keine AdMob-ID und kein Ads-SDK. Die Aufgabe

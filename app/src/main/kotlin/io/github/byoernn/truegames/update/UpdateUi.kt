@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.byoernn.truegames.R
@@ -41,9 +42,10 @@ import javax.inject.Inject
 class UpdateViewModel @Inject constructor(private val checker: UpdateChecker) : ViewModel() {
     val enabled get() = checker.enabled
     val available: StateFlow<AvailableUpdate?> = checker.available
+    val latest: StateFlow<AvailableUpdate?> = checker.latest
 
     init {
-        viewModelScope.launch { checker.check() } // at most once a day
+        viewModelScope.launch { checker.check() } // at app start, at most every 15 min
     }
 
     fun dismiss() = checker.dismiss()
@@ -75,7 +77,9 @@ fun UpdateCard(vm: UpdateViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
-    var found by remember { mutableStateOf<AvailableUpdate?>(null) }
+    val latest by vm.latest.collectAsStateWithLifecycle()
+    var checked by remember { mutableStateOf<AvailableUpdate?>(null) }
+    val found = checked ?: latest
     var busy by remember { mutableStateOf(false) }
     val upToDate = stringResource(R.string.update_none)
     val failed = stringResource(R.string.update_failed)
@@ -89,10 +93,10 @@ fun UpdateCard(vm: UpdateViewModel) {
                     busy = true
                     scope.launch {
                         val r = vm.checkNow()
-                        found = r.getOrNull()
+                        checked = r.getOrNull()
                         message = when {
                             r.isFailure -> failed
-                            found == null -> upToDate
+                            r.getOrNull() == null -> upToDate
                             else -> null
                         }
                         busy = false

@@ -50,8 +50,9 @@ object UpdateLogic {
 }
 
 /**
- * GitHub build only (BuildConfig.UPDATE_REPO set): asks api.github.com at most once a day whether a newer
- * release exists. It never installs anything; the user downloads the APK in the browser.
+ * GitHub build only (BuildConfig.UPDATE_REPO set): asks api.github.com at every app start whether a newer
+ * release exists, at most once per [MIN_INTERVAL_MS] (GitHub allows 60 requests per hour without login).
+ * It never installs anything; the user downloads the APK in the browser.
  */
 @Singleton
 class UpdateChecker @Inject constructor(
@@ -60,7 +61,11 @@ class UpdateChecker @Inject constructor(
 ) {
     private val prefs = context.getSharedPreferences("update", Context.MODE_PRIVATE)
     private val _available = MutableStateFlow<AvailableUpdate?>(null)
+    /** For the banner: newer release, unless the user postponed this version. */
     val available: StateFlow<AvailableUpdate?> = _available
+    private val _latest = MutableStateFlow<AvailableUpdate?>(null)
+    /** For the red dot on the settings tab and the settings card: newer release, postponed or not. */
+    val latest: StateFlow<AvailableUpdate?> = _latest
 
     val enabled: Boolean get() = BuildConfig.UPDATE_REPO.isNotBlank()
 
@@ -72,12 +77,13 @@ class UpdateChecker @Inject constructor(
 
     fun isDismissed(u: AvailableUpdate) = prefs.getString(KEY_DISMISSED, null) == u.version
 
-    /** @param force from the settings button: ignores the daily limit and a postponed version. Returns null when up to date. */
+    /** @param force from the settings button: ignores the time limit and a postponed version. Returns null when up to date. */
     suspend fun check(force: Boolean = false): Result<AvailableUpdate?> {
         if (!enabled) return Result.success(null)
         val now = System.currentTimeMillis()
-        if (!force && now - prefs.getLong(KEY_LAST, 0) < DAY_MS) {
+        if (!force && now - prefs.getLong(KEY_LAST, 0) in 0 until MIN_INTERVAL_MS) {
             val cached = prefs.getString(KEY_CACHE, null)?.let { runCatching { UpdateLogic.parse(it, BuildConfig.VERSION_NAME) }.getOrNull() }
+            _latest.value = cached
             _available.value = cached?.takeUnless(::isDismissed)
             return Result.success(cached)
         }
@@ -95,6 +101,7 @@ class UpdateChecker @Inject constructor(
                     }
                     prefs.edit().putLong(KEY_LAST, now).putString(KEY_CACHE, body).apply()
                     val u = body?.let { UpdateLogic.parse(it, BuildConfig.VERSION_NAME) }
+                    _latest.value = u
                     _available.value = u?.takeUnless { !force && isDismissed(it) }
                     u
                 }
@@ -103,7 +110,7 @@ class UpdateChecker @Inject constructor(
     }
 
     private companion object {
-        const val DAY_MS = 24 * 60 * 60 * 1000L
+        const val MIN_INTERVAL_MS = 15 * 60 * 1000L
         const val KEY_LAST = "lastCheck"
         const val KEY_CACHE = "lastAnswer"
         const val KEY_DISMISSED = "dismissed"
