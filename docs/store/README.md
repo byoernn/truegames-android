@@ -68,6 +68,7 @@ Hinweise:
   kein `QUERY_ALL_PACKAGES`), nur auf ausdrücklichen Wunsch und nur lokal. Sie wird nicht
   übertragen und ist von der Sicherung ausgeschlossen. Nach Googles Definition ist das keine
   „Erhebung“ (verlässt das Gerät nicht).
+- **Bildauswahl für Spiele:** Ein Spiel kann über `<input type="file" accept="image/*">` ein Bild anfordern. Die App öffnet die Android-Fotoauswahl (Photo Picker) oder über `ACTION_IMAGE_CAPTURE` die Kamera-App und gibt nur dieses eine Bild an das Spiel. Keine Berechtigung (`READ_MEDIA_IMAGES` oder `CAMERA`) nötig. Das Bild verlässt das Gerät nicht durch die App; das ist keine „Erhebung“.
 - **Meldungen** öffnen die E-Mail-App des Nutzers. Das ist keine Datenerhebung durch die App.
 - **Google Play Spiele:** Sobald `truegames.playGamesAppId` gesetzt ist, die Angaben laut Googles
   Hinweisen für Play Games Services ergänzen und die Datenschutzerklärung prüfen (der Abschnitt

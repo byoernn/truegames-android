@@ -1,6 +1,7 @@
 package io.github.byoernn.truegames.player
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
@@ -30,10 +31,13 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -42,10 +46,13 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.ProfileStore
 import org.json.JSONArray
+import java.io.File
 
 /**
  * Plays one web/PWA game in a hardened WebView (spec FR-4). Runs in process ":player".
  * No ads, no JavaScript interface, no file/content access, foreign hosts in a Custom Tab.
+ * Exception: a game may ask for one picture via <input type="file" accept="image/*">; the person picks it
+ * in the system photo picker or takes it with the camera app (no permission needed, see FilePickPolicy).
  */
 class PlayerActivity : ComponentActivity() {
 
@@ -61,6 +68,12 @@ class PlayerActivity : ComponentActivity() {
     private var lastProgress: String? = null
     private var loadStartedAt = 0L
     private lateinit var diag: DiagLog
+
+    // Picture for <input type="file">: exactly one answer per request, null on cancel.
+    private var pendingFiles: ValueCallback<Array<Uri>>? = null
+    private var cameraUri: Uri? = null
+    private val pickImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> deliverFile(uri) }
+    private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok -> deliverFile(if (ok) cameraUri else null) }
 
     // Compose-observed UI state
     private var phase by mutableStateOf(PlayerStateMachine.Phase.LOADING)
@@ -223,7 +236,18 @@ class PlayerActivity : ComponentActivity() {
         override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) =
             callback.invoke(origin, false, false)
         override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
-            cb.onReceiveValue(null); return true
+            val pick = FilePickPolicy.decide(
+                p.acceptTypes?.toList().orEmpty(), p.isCaptureEnabled, p.mode == FileChooserParams.MODE_SAVE)
+            diag.line("datei", "Anfrage ${p.acceptTypes?.joinToString()} capture=${p.isCaptureEnabled} → $pick")
+            deliverFile(null) // never leave an older request open
+            if (pick == FilePick.NONE) { cb.onReceiveValue(null); return true }
+            pendingFiles = cb
+            when (pick) {
+                FilePick.GALLERY -> launchGallery()
+                FilePick.CAMERA -> launchCamera()
+                FilePick.NONE -> Unit
+            }
+            return true
         }
 
         // requestFullscreen() of the game (FR-4 AK)
@@ -355,6 +379,41 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    // ---- Picture for the game ----
+
+    private fun launchGallery() {
+        try {
+            pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.player_no_app, Toast.LENGTH_SHORT).show()
+            deliverFile(null)
+        }
+    }
+
+    private fun launchCamera() {
+        val uri = runCatching {
+            val dir = File(cacheDir, CAMERA_DIR).apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+            val file = File(dir, "foto-${System.currentTimeMillis()}.jpg")
+            FileProvider.getUriForFile(this, "$packageName$FILES_AUTHORITY_SUFFIX", file)
+        }.getOrNull()
+        if (uri == null) { launchGallery(); return }
+        cameraUri = uri
+        try {
+            takePicture.launch(uri)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.player_no_camera, Toast.LENGTH_SHORT).show()
+            launchGallery()
+        }
+    }
+
+    /** Answers the open request once; later calls do nothing. */
+    private fun deliverFile(uri: Uri?) {
+        val cb = pendingFiles ?: return
+        pendingFiles = null
+        diag.line("datei", if (uri == null) "keine Datei" else "Bild gewählt")
+        cb.onReceiveValue(uri?.let { arrayOf(it) })
+    }
+
     // ---- Outside links ----
 
     private fun openCustomTab(url: String) {
@@ -406,6 +465,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        deliverFile(null)
         webView?.let { fullscreenHost.removeView(it); it.stopLoading(); it.destroy() }
         webView = null
         super.onDestroy()
@@ -487,6 +547,8 @@ class PlayerActivity : ComponentActivity() {
     +' sw='+(navigator.serviceWorker&&navigator.serviceWorker.controller?navigator.serviceWorker.controller.scriptURL:'keiner')
     +' sprache='+navigator.language+' ua="'+navigator.userAgent+'"';
 }catch(e){return 'Probe-Fehler: '+e;}})()"""
+        private const val CAMERA_DIR = "camera"
+        private const val FILES_AUTHORITY_SUFFIX = ".playerfiles"
         private const val SLOW_MS = 10_000L
         private const val LAYOUT_WAIT_MS = 2_000L
         private const val MAX_PROGRESS_BYTES = 64 * 1024

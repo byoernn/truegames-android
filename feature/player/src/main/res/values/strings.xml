@@ -15,6 +15,7 @@
     <string name="player_crashed">Spiel abgestürzt.</string>
     <string name="player_download_blocked">Downloads sind im Player deaktiviert.</string>
     <string name="player_no_app">Keine passende App gefunden.</string>
+    <string name="player_no_camera">Keine Kamera-App gefunden. Wähle ein Bild aus der Galerie.</string>
     <string name="player_external_title">TrueGames verlassen?</string>
     <string name="player_external_text">Das Spiel möchte eine andere App öffnen:\n%1$s</string>
     <string name="player_external_open">Öffnen</string>

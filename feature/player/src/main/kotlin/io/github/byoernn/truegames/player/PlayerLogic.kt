@@ -23,6 +23,27 @@ object UrlPolicy {
     fun hostOf(url: String): String? = runCatching { URI(url).host?.lowercase() }.getOrNull()
 }
 
+/** What the player does when a game asks for a file via <input type="file">. Pure for unit tests. */
+enum class FilePick { NONE, GALLERY, CAMERA }
+
+object FilePickPolicy {
+    private val IMAGE_EXTENSIONS = setOf(".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".heic", ".heif", ".bmp")
+
+    /**
+     * Only images are offered: the game gets one picture from the system photo picker or the camera app,
+     * never other files. [acceptTypes] comes from WebChromeClient.FileChooserParams; an empty list means
+     * "any file" and is refused. [save] is true for FileChooserParams.MODE_SAVE.
+     */
+    fun decide(acceptTypes: List<String>, captureEnabled: Boolean, save: Boolean): FilePick {
+        if (save) return FilePick.NONE
+        val types = acceptTypes.flatMap { it.split(',') }.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        if (types.isEmpty() || !types.all(::isImage)) return FilePick.NONE
+        return if (captureEnabled) FilePick.CAMERA else FilePick.GALLERY
+    }
+
+    private fun isImage(t: String) = t.startsWith("image/") || t in IMAGE_EXTENSIONS
+}
+
 enum class EndReason(val wire: String) { USER("user"), CRASH("crash"), LOAD_ERROR("load_error"), KILLED("killed") }
 
 /** Back behaviour and visible state of the player (FR-4.3). */

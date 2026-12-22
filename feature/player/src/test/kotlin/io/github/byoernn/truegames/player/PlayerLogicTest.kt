@@ -87,3 +87,25 @@ class ActiveTimerTest {
         assertThat(timer.totalMs).isEqualTo(200)
     }
 }
+
+class FilePickPolicyTest {
+    @Test fun imageWildcardOpensGallery() =
+        assertThat(FilePickPolicy.decide(listOf("image/*"), captureEnabled = false, save = false)).isEqualTo(FilePick.GALLERY)
+    @Test fun captureOpensCamera() =
+        assertThat(FilePickPolicy.decide(listOf("image/*"), captureEnabled = true, save = false)).isEqualTo(FilePick.CAMERA)
+    @Test fun concreteImageTypesAndExtensionsAreImages() {
+        assertThat(FilePickPolicy.decide(listOf("image/png", ".JPG"), false, false)).isEqualTo(FilePick.GALLERY)
+        assertThat(FilePickPolicy.decide(listOf("image/png,image/webp"), false, false)).isEqualTo(FilePick.GALLERY)
+    }
+    @Test fun anyFileIsRefused() {
+        assertThat(FilePickPolicy.decide(emptyList(), false, false)).isEqualTo(FilePick.NONE)
+        assertThat(FilePickPolicy.decide(listOf(""), false, false)).isEqualTo(FilePick.NONE)
+    }
+    @Test fun mixedOrOtherTypesAreRefused() {
+        assertThat(FilePickPolicy.decide(listOf("image/*", "application/pdf"), false, false)).isEqualTo(FilePick.NONE)
+        assertThat(FilePickPolicy.decide(listOf("video/*"), true, false)).isEqualTo(FilePick.NONE)
+        assertThat(FilePickPolicy.decide(listOf(".txt"), false, false)).isEqualTo(FilePick.NONE)
+    }
+    @Test fun saveModeIsRefused() =
+        assertThat(FilePickPolicy.decide(listOf("image/*"), false, save = true)).isEqualTo(FilePick.NONE)
+}

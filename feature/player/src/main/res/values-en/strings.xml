@@ -15,6 +15,7 @@
     <string name="player_crashed">The game crashed.</string>
     <string name="player_download_blocked">Downloads are disabled in the player.</string>
     <string name="player_no_app">No matching app found.</string>
+    <string name="player_no_camera">No camera app found. Pick a picture from your gallery.</string>
     <string name="player_external_title">Leave TrueGames?</string>
     <string name="player_external_text">The game wants to open another app:\n%1$s</string>
     <string name="player_external_open">Open</string>

@@ -3,6 +3,9 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## Unveröffentlicht
+- Spiele können ein Bild anfordern, zum Beispiel für ein Puzzle aus einem eigenen Foto. Die App öffnet dafür die Fotoauswahl von Android oder die Kamera-App. Das Spiel bekommt nur das eine gewählte Bild. Die App braucht dafür keine neue Berechtigung, und andere Dateien gibt sie weiterhin nicht heraus.
+
 ## 0.3.1
 - Schwarzer Bildschirm behoben: Das Spielfeld wurde ohne feste Größe eingebettet und blieb 0 Pixel groß. Spiele, die ihre Grafik an die Fenstergröße anpassen (Querschläger, Stack & Siege), hatten dadurch keine Fläche. In 0.3.0 lud deshalb gar kein Spiel mehr. Jetzt füllt das Spielfeld immer den Bildschirm, und spätestens nach 2 Sekunden lädt das Spiel auf jeden Fall.
 
