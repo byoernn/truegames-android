@@ -19,6 +19,15 @@ object AuthLink {
     const val ID_HOST = "truegames-id.byoernn.workers.dev"
     const val CALLBACK_PATH = "/app/callback"
 
+    /** Browser für die Anmeldung, in dieser Reihenfolge: Chrome bietet im Custom Tab Passkeys an. */
+    val PASSKEY_BROWSERS = listOf("com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary")
+
+    /** Erster installierter Browser aus [PASSKEY_BROWSERS] mit Custom-Tab-Dienst, sonst null (Standardbrowser). */
+    fun passkeyBrowser(context: android.content.Context): String? = runCatching {
+        androidx.browser.customtabs.CustomTabsClient.getPackageName(context, PASSKEY_BROWSERS, true)
+            ?.takeIf { it in PASSKEY_BROWSERS }
+    }.getOrNull()
+
     /** Catalog entry id, same pattern as the catalog schema. */
     private val CLIENT = Regex("^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$")
     /** URL-safe token: base64url, hex or similar. Nothing that needs escaping in a URL. */

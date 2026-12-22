@@ -3,6 +3,11 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.5.1
+
+- Anmeldung bei truegames-id öffnet im Custom Tab bevorzugt Chrome, wenn installiert, sonst den Standardbrowser. Grund: Manche Browser, zum Beispiel Ecosia, bieten im Custom Tab keine Passkeys an. Andere Links aus den Spielen öffnen weiter im Standardbrowser. Das Diagnoseprotokoll nennt den genutzten Browser.
+- Diagnose: Abschnittszeilen (Spielstart, Diagnose ein/aus) haben jetzt event.name „app.section“ statt „app.----“.
+
 ## 0.5.0
 - Gemeinsame TrueGames-Diagnose: „An Diagnose senden“ überträgt das Protokoll nach einer Vorschau an den Diagnosedienst (Format OpenTelemetry). Danach nennst du nur noch die Lauf-ID.
 - Lauf-ID pro Einschalten, Hinweisband „Diagnose aktiv“ mit „Beenden“, automatisches Ausschalten nach 24 Stunden.

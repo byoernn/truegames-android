@@ -199,8 +199,10 @@ class PlayerActivity : ComponentActivity() {
                 UrlDecision.LOAD_IN_PLAYER -> false
                 UrlDecision.CUSTOM_TAB -> {
                     if (req.isForMainFrame) {
-                        if (AuthLink.isLoginStart(url)) { authGate.started(SystemClock.elapsedRealtime()); diag.line("anmeldung", "gestartet im Custom Tab") }
-                        openCustomTab(url)
+                        val login = AuthLink.isLoginStart(url)
+                        if (login) authGate.started(SystemClock.elapsedRealtime())
+                        val browser = openCustomTab(url, preferPasskeyBrowser = login)
+                        if (login) diag.line("anmeldung", "gestartet im Custom Tab, Browser ${browser ?: "Standard"}")
                     }
                     true
                 }
@@ -393,8 +395,19 @@ class PlayerActivity : ComponentActivity() {
 
     // ---- Outside links ----
 
-    private fun openCustomTab(url: String) {
-        runCatching { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, Uri.parse(url)) }
+    /**
+     * Öffnet [url] im Custom Tab. Bei der Anmeldung ([preferPasskeyBrowser]) nimmt die
+     * Funktion Chrome, wenn installiert: Manche Browser (z. B. Ecosia) bieten im Custom Tab
+     * keine Passkeys an. Sonst der Standardbrowser. Gibt das gewählte Paket zurück, null = Standard.
+     */
+    private fun openCustomTab(url: String, preferPasskeyBrowser: Boolean = false): String? {
+        val tab = CustomTabsIntent.Builder().setShowTitle(true).build()
+        val pkg = if (preferPasskeyBrowser) AuthLink.passkeyBrowser(this) else null
+        if (pkg != null) tab.intent.setPackage(pkg)
+        runCatching { tab.launchUrl(this, Uri.parse(url)) }.onFailure {
+            if (pkg != null) runCatching { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, Uri.parse(url)) }
+        }
+        return pkg
     }
 
     private fun openExternal(url: String) {
