@@ -1,0 +1,30 @@
+# Dokumentation
+
+Stand: 23.12.2026
+
+| Datei | Inhalt |
+| --- | --- |
+| [architektur.md](architektur.md) | Architektur der App nach arc42 |
+| [schreibregeln.md](schreibregeln.md) | Verweis auf die gemeinsamen Schreibregeln |
+| [store/README.md](store/README.md) | Texte, Grafiken und Hinweise für den Play-Store-Eintrag |
+| [../CHANGELOG.md](../CHANGELOG.md) | Änderungen je Version |
+| `anforderungen_v3_2.md` | Anforderungskonzept, im Konzept-Ordner des Inhabers, nicht im Repo |
+
+Verwandte Dokumente in anderen Repos:
+
+| Dokument | Inhalt |
+| --- | --- |
+| [truegames-catalog/docs/client.md](https://github.com/byoernn/truegames-catalog/blob/main/docs/client.md) | Wie die App Katalog und Config prüft |
+| [truegames-catalog/docs/progress.md](https://github.com/byoernn/truegames-catalog/blob/main/docs/progress.md) | Format `truegames.progress` |
+| [truegames-core/docs/architektur.md](https://github.com/byoernn/truegames-core/blob/main/docs/architektur.md) | Kern, `truegames-id`, Vertrag `window.TrueGames` (Kapitel 8.9) |
+| [truegames-core/docs/diagnose.md](https://github.com/byoernn/truegames-core/blob/main/docs/diagnose.md) | Gemeinsame Diagnose |
+
+## Offene Punkte
+
+- [ ] Play-Store-Upload: `applicationId` endgültig festlegen, Upload-Schlüssel erzeugen, Store-Eintrag und Closed Test (Inhaber).
+- [ ] Nach Play App Signing den Fingerprint von `io.github.byoernn.truegames` bei `truegames-id` in `assetlinks.json` eintragen.
+- [ ] TalkBack-Durchlauf auf einem echten Gerät.
+- [ ] Vorschlag: Nach einem Login-Rücksprung das Spiel neu starten, wenn der Prozess `:player` beendet war. Entscheidung des Inhabers.
+- [ ] Driftholm in den Katalog aufnehmen, sobald die Driftholm-Session die Fertigmeldung schickt.
+- [x] Speichern und Laden von Dateien für Spiele (0.7.0), auf dem Gerät mit Käsekästchen bestätigt (23.12.2026).
+- [x] Zurück-Geste geht zuerst im Spiel zurück (0.7.1), auf dem Gerät bestätigt (23.12.2026).

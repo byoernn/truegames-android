@@ -5,6 +5,9 @@
 Katalog und Launcher für kuratierte Web-, PWA- und Android-Spiele mit eigener Bibliothek.
 Spezifikation: `anforderungen_v3_2.md` im Konzept-Ordner. Katalogdaten: Repo `truegames-catalog`.
 
+Status: Version siehe [version.txt](version.txt), Änderungen in [CHANGELOG.md](CHANGELOG.md).
+Dokumentation: [docs/README.md](docs/README.md), Architektur nach arc42 in [docs/architektur.md](docs/architektur.md).
+
 ## Installieren
 
 - **Direkt:** Unter [Releases](../../releases/latest) die Datei `TrueGames-x.y.z.apk` herunterladen, öffnen und
