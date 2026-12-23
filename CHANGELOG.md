@@ -3,6 +3,10 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.7.1
+
+- Zurück-Geste im Spiel: Hat das Spiel eine vorige Seite, zum Beispiel von „Info“ zur Startseite, geht die Geste dorthin. Erst auf der Startseite des Spiels kommt „Weiterspielen oder beenden“. Nach „Startseite“ im Menü und nach dem Rücksprung von der Anmeldung beginnt der Verlauf neu.
+
 ## 0.7.0
 
 - Dateien für Spiele: Spiele können Sicherungen und Spielstände speichern und laden, zum Beispiel Seelenriss und Gewächshaus 7. Beim Speichern öffnet die App den Android-Dialog „Speichern unter“, beim Laden den Android-Dateidialog. Du wählst jedes Mal selbst, welche Datei und wohin. Erlaubt sind nur Text- und Spielstand-Dateien bis 5 MB und nur von der eigenen Adresse des Spiels. Andere Downloads bleiben gesperrt.

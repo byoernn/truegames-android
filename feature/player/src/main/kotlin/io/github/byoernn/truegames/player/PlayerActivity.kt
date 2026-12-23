@@ -114,7 +114,7 @@ class PlayerActivity : ComponentActivity() {
                 onHandle = { openMenu() },
                 onResume = { resumeFromMenu() },
                 onReload = { reload() },
-                onHome = { webView?.loadUrl(request.url) ; resumeFromMenu() },
+                onHome = { clearHistoryOnLoad = true; webView?.loadUrl(request.url) ; resumeFromMenu() },
                 onReport = { reportOpen = true },
                 onReportSend = { reason -> sendReport(reason); reportOpen = false },
                 onReportDismiss = { reportOpen = false },
@@ -220,6 +220,11 @@ class PlayerActivity : ComponentActivity() {
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             diag.line("page", "start ${DiagLog.safeUrl(url)}")
             awayFromStart = !sameDocument(url, request.url)
+        }
+
+        // After "Startseite" or the sign-in return the game starts fresh: back must not lead to the pages before.
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            if (clearHistoryOnLoad) { clearHistoryOnLoad = false; view.post { view.clearHistory() } }
         }
 
         override fun onPageFinished(view: WebView, url: String) {
@@ -358,9 +363,14 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    /** Set before a fresh start of the game page; the next history update clears the back stack. */
+    private var clearHistoryOnLoad = false
+
     private fun onBack() {
         if (customView != null) { webView?.webChromeClient?.onHideCustomView(); return }
         if (reportOpen) { reportOpen = false; return }
+        val wv = webView
+        if (wv != null && machine.backStaysInGame(wv.canGoBack())) { diag.line("ui", "Zurück im Spiel"); wv.goBack(); return }
         val ended = machine.back()
         if (machine.phase == PlayerStateMachine.Phase.MENU) pause()
         sync()
@@ -489,6 +499,7 @@ class PlayerActivity : ComponentActivity() {
         val wv = webView ?: return
         diag.line("anmeldung", "Rücksprung angenommen, gebe Code an das Spiel")
         if (machine.phase == PlayerStateMachine.Phase.MENU) resumeFromMenu()
+        clearHistoryOnLoad = true
         wv.loadUrl(url)
     }
 

@@ -41,6 +41,12 @@ class PlayerStateMachine {
     fun resume() { if (phase == Phase.MENU) phase = Phase.PLAYING }
     fun reload() { if (phase != Phase.ENDED) phase = Phase.LOADING } // does not end the session
 
+    /**
+     * Back gesture while the game runs and its page has history (e.g. from "Info" to the start page):
+     * the WebView goes back inside the game instead of opening the menu.
+     */
+    fun backStaysInGame(gameCanGoBack: Boolean): Boolean = phase == Phase.PLAYING && gameCanGoBack
+
     /** @return true if the session has ended. */
     fun back(): Boolean {
         when (phase) {

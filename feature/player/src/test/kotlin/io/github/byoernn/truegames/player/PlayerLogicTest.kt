@@ -35,6 +35,16 @@ class PlayerStateMachineTest {
         assertThat(m.endReason).isEqualTo(EndReason.USER)
     }
 
+    @Test fun backStaysInGameOnlyWhilePlayingWithHistory() {
+        val m = PlayerStateMachine().apply { loaded() }
+        assertThat(m.backStaysInGame(gameCanGoBack = true)).isTrue()
+        assertThat(m.backStaysInGame(gameCanGoBack = false)).isFalse()
+        m.openMenu()
+        assertThat(m.backStaysInGame(gameCanGoBack = true)).isFalse() // menu open: back ends as before
+        assertThat(PlayerStateMachine().backStaysInGame(gameCanGoBack = true)).isFalse() // still loading
+        assertThat(PlayerStateMachine().apply { loadFailed() }.backStaysInGame(gameCanGoBack = true)).isFalse()
+    }
+
     @Test fun backOnErrorScreen_endsImmediately() {
         val m = PlayerStateMachine().apply { loadFailed() }
         assertThat(m.back()).isTrue()
