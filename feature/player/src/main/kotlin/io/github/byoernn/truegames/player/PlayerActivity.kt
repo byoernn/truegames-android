@@ -30,6 +30,12 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import androidx.webkit.JavaScriptReplyProxy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -174,13 +180,13 @@ class PlayerActivity : ComponentActivity() {
             runCatching { WebViewCompat.addDocumentStartJavaScript(wv, DIAG_CAPTURE_JS, origins) }
                 .onFailure { diag.line("diag", "Fehler-Erfassung nicht möglich: $it") }
         }
-        if (diag.enabled && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            // window.TrueGames (diagnose.md 7, spec 19.4): only while diagnose mode is on, only for the entry's own
-            // origins. The WebView enforces the origins and tells us the verified sender.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            // window.TrueGames (truegames-core architektur.md 8.9, diagnose.md 7): only for the entry's own origins.
+            // The WebView enforces the origins and tells us the verified sender. "diag" only while diagnose mode is on.
             val origins = request.allowedHosts.map { "https://$it" }.toSet()
             runCatching {
-                WebViewCompat.addWebMessageListener(wv, "TrueGames", origins) { _, message, sourceOrigin, isMainFrame, _ ->
-                    onGameMessage(message.data, sourceOrigin, isMainFrame)
+                WebViewCompat.addWebMessageListener(wv, "TrueGames", origins) { _, message, sourceOrigin, isMainFrame, reply ->
+                    onGameMessage(message.data, sourceOrigin, isMainFrame, reply)
                 }
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                     WebViewCompat.addDocumentStartJavaScript(wv, API_VERSION_JS, origins)
@@ -260,8 +266,26 @@ class PlayerActivity : ComponentActivity() {
         override fun onPermissionRequest(request: PermissionRequest) = request.deny()
         override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) =
             callback.invoke(origin, false, false)
+        // <input type=file> of the game: Android file picker, one file, only for the entry's own https pages.
         override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
-            cb.onReceiveValue(null); return true
+            val page = view.url?.let(Uri::parse)
+            val own = page?.scheme == "https" && request.allowedHosts.any { it.equals(page.host, ignoreCase = true) }
+            if (!own || fileDialogOpen) {
+                diag.line("datei", if (!own) "Dateiauswahl abgelehnt (fremde Seite)" else "Dateiauswahl abgelehnt (Dialog offen)")
+                cb.onReceiveValue(null); return true
+            }
+            val types = GameFiles.pickerTypes(p.acceptTypes) { android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) }
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).apply {
+                type = if (types.size == 1) types[0] else "*/*"
+                if (types.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, types)
+            }
+            pendingChooser = cb; fileDialogOpen = true
+            diag.line("datei", "Dateiauswahl geöffnet, Typen ${types.joinToString()}")
+            runCatching { openLauncher.launch(intent) }.onFailure {
+                diag.line("datei", "Dateiauswahl nicht möglich: $it")
+                pendingChooser = null; fileDialogOpen = false; cb.onReceiveValue(null)
+            }
+            return true
         }
 
         // requestFullscreen() of the game (FR-4 AK)
@@ -501,19 +525,87 @@ class PlayerActivity : ComponentActivity() {
         )
     }
 
+    // ---- Files for games (window.TrueGames saveFile, <input type=file>) ----
+
+    /** A save or open dialog is showing; a second request is refused with "busy". */
+    private var fileDialogOpen = false
+    private var pendingSave: Pair<GameFiles.SaveRequest, JavaScriptReplyProxy>? = null
+    private var pendingChooser: ValueCallback<Array<Uri>>? = null
+
+    private val saveLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val (save, reply) = pendingSave ?: run { fileDialogOpen = false; return@registerForActivityResult }
+        pendingSave = null
+        val uri = result.data?.data
+        if (result.resultCode != RESULT_OK || uri == null) {
+            fileDialogOpen = false
+            diag.line("datei", "Speichern abgebrochen")
+            answer(reply, save.id, GameFiles.CANCELLED); return@registerForActivityResult
+        }
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(save.bytes) } }.isSuccess
+            }
+            fileDialogOpen = false
+            diag.line("datei", if (ok) "gespeichert, ${save.bytes.size} Bytes, ${save.mime}" else "Speichern fehlgeschlagen")
+            answer(reply, save.id, if (ok) null else GameFiles.WRITE_FAILED)
+        }
+    }
+
+    private val openLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val cb = pendingChooser
+        pendingChooser = null; fileDialogOpen = false
+        val uri = result.data?.data?.takeIf { result.resultCode == RESULT_OK }
+        diag.line("datei", if (uri != null) "Datei gewählt" else "Dateiauswahl abgebrochen")
+        cb?.onReceiveValue(uri?.let { arrayOf(it) })
+    }
+
+    private fun answer(reply: JavaScriptReplyProxy, id: String, error: String?) {
+        runCatching { reply.postMessage(GameFiles.result(id, error)) }
+    }
+
+    private fun onSaveFile(data: String, reply: JavaScriptReplyProxy) {
+        when (val parsed = GameFiles.parseSave(data)) {
+            is GameFiles.Parsed.Rejected -> {
+                diag.line("datei", "Speichern abgelehnt: ${parsed.error}")
+                parsed.id?.let { answer(reply, it, parsed.error) }
+            }
+            is GameFiles.Parsed.Ok -> {
+                val save = parsed.request
+                if (fileDialogOpen) { diag.line("datei", "Speichern abgelehnt: Dialog offen"); answer(reply, save.id, GameFiles.BUSY); return }
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(save.mime).putExtra(Intent.EXTRA_TITLE, save.name)
+                pendingSave = save to reply; fileDialogOpen = true
+                diag.line("datei", "Speichern-Dialog geöffnet, ${save.bytes.size} Bytes, ${save.mime}")
+                runCatching { saveLauncher.launch(intent) }.onFailure {
+                    diag.line("datei", "Speichern-Dialog nicht möglich: $it")
+                    pendingSave = null; fileDialogOpen = false
+                    answer(reply, save.id, GameFiles.WRITE_FAILED)
+                }
+            }
+        }
+    }
+
     // ---- Diagnose mode ----
 
     private val gameMessageTimes = ArrayDeque<Long>()
 
-    /** A message from the game via window.TrueGames: appended to the diagnose log, at most 10 per second. */
-    private fun onGameMessage(data: String?, sourceOrigin: Uri, isMainFrame: Boolean) {
-        if (!diag.enabled || !isMainFrame) return
+    /**
+     * A message from the game via window.TrueGames, at most 10 per second. "saveFile" opens the save dialog,
+     * "diag" is appended to the diagnose log while diagnose mode is on. Anything else is ignored.
+     */
+    private fun onGameMessage(data: String?, sourceOrigin: Uri, isMainFrame: Boolean, reply: JavaScriptReplyProxy) {
+        if (!isMainFrame || data == null) return
         val host = sourceOrigin.host ?: return
         if (sourceOrigin.scheme != "https" || request.allowedHosts.none { it.equals(host, ignoreCase = true) }) return
         val now = SystemClock.elapsedRealtime()
         while (gameMessageTimes.isNotEmpty() && now - gameMessageTimes.first() > 1_000) gameMessageTimes.removeFirst()
         if (gameMessageTimes.size >= MAX_GAME_MESSAGES_PER_S) return
         gameMessageTimes.addLast(now)
+        when (GameFiles.typeOf(data)) {
+            "saveFile" -> { onSaveFile(data, reply); return }
+            "diag" -> if (!diag.enabled) return
+            else -> return
+        }
         val lines = DiagOtlp.gameLines(data)
         if (lines == null) { diag.line("diag", "Nachricht vom Spiel ignoriert (kein gültiges diag-Format)"); return }
         lines.forEach { (tag, text) -> diag.line(tag, text) }
@@ -577,7 +669,7 @@ class PlayerActivity : ComponentActivity() {
     +' sprache='+navigator.language+' ua="'+navigator.userAgent+'"';
 }catch(e){return 'Probe-Fehler: '+e;}})()"""
         private const val MAX_GAME_MESSAGES_PER_S = 10
-        private const val API_VERSION_JS = "(function(){try{if(window.TrueGames&&!window.TrueGames.apiVersion)window.TrueGames.apiVersion=1;}catch(e){}})();"
+        private const val API_VERSION_JS = "(function(){try{if(window.TrueGames&&!window.TrueGames.apiVersion)window.TrueGames.apiVersion=2;}catch(e){}})();"
         private const val SLOW_MS = 10_000L
         private const val LAYOUT_WAIT_MS = 2_000L
         private const val MAX_PROGRESS_BYTES = 64 * 1024

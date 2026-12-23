@@ -3,6 +3,11 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.7.0
+
+- Dateien für Spiele: Spiele können Sicherungen und Spielstände speichern und laden, zum Beispiel Seelenriss und Gewächshaus 7. Beim Speichern öffnet die App den Android-Dialog „Speichern unter“, beim Laden den Android-Dateidialog. Du wählst jedes Mal selbst, welche Datei und wohin. Erlaubt sind nur Text- und Spielstand-Dateien bis 5 MB und nur von der eigenen Adresse des Spiels. Andere Downloads bleiben gesperrt.
+- window.TrueGames gibt es für Spiele jetzt immer (apiVersion 2, Vertrag in truegames-core docs/architektur.md 8.9). Diagnose-Einträge nimmt die App weiter nur bei eingeschalteter Diagnose an.
+
 ## 0.6.0
 
 - Prüfung beim App-Start: Die App lädt bei jedem Start den Katalog neu. Ist er unverändert, kostet das nur eine kurze Anfrage (ETag). Gibt es einen neuen Katalog, erscheint kurz „Katalog aktualisiert“.
