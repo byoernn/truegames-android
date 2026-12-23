@@ -18,6 +18,7 @@ import android.os.Build
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.ServiceWorkerController
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -69,6 +70,7 @@ class PlayerActivity : ComponentActivity() {
     private var loadStartedAt = 0L
     private lateinit var diag: DiagLog
     private lateinit var authGate: AuthGate
+    private lateinit var guard: RequestGuard
 
     // Compose-observed UI state
     private var phase by mutableStateOf(PlayerStateMachine.Phase.LOADING)
@@ -82,6 +84,7 @@ class PlayerActivity : ComponentActivity() {
         request = readRequest(intent) ?: run { finish(); return }
         diag = DiagLog.of(this, request.diagnose)
         authGate = AuthGate(AuthLink.catalogIdOf(request.entryId))
+        guard = RequestGuard(request.allowedHosts, strict = AuthLink.catalogIdOf(request.entryId) != null)
         activeEntryId = request.entryId
         activeDiag = diag
         if (diag.enabled) logSessionStart(savedInstanceState != null)
@@ -137,8 +140,12 @@ class PlayerActivity : ComponentActivity() {
         val wv = WebView(this)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             // Must be set before the WebView is used for anything else.
-            ProfileStore.getInstance().getOrCreateProfile(request.profile)
+            val profile = ProfileStore.getInstance().getOrCreateProfile(request.profile)
             WebViewCompat.setProfile(wv, request.profile)
+            profile.serviceWorkerController.setServiceWorkerClient(GuardedServiceWorkerClient(guard))
+        } else {
+            // One controller for all games: replaced at every game start.
+            ServiceWorkerController.getInstance().setServiceWorkerClient(GuardedServiceWorkerClient(guard))
         }
         wv.setBackgroundColor(android.graphics.Color.BLACK)
         with(wv.settings) {
@@ -217,14 +224,32 @@ class PlayerActivity : ComponentActivity() {
             }
         }
 
+        /** Runs on a WebView thread. Also sees POST forms and iframes, which skip shouldOverrideUrlLoading. */
+        override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? {
+            val url = req.url.toString()
+            if (guard.allows(url, req.isForMainFrame)) return null
+            runOnUiThread { diag.line("sperre", "${req.method} ${if (req.isForMainFrame) "main" else "sub"} ${DiagLog.safeUrl(url)}") }
+            return RequestGuard.blocked()
+        }
+
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            if (!guard.pageAllowed(url)) {
+                // Last line of defence, e.g. a POST form to a foreign address: back to the start of the game.
+                diag.line("sperre", "fremde Seite verlassen ${DiagLog.safeUrl(url)}")
+                Toast.makeText(this@PlayerActivity, R.string.player_foreign_blocked, Toast.LENGTH_SHORT).show()
+                clearHistoryOnLoad = true
+                view.stopLoading()
+                view.loadUrl(request.url)
+                return
+            }
             diag.line("page", "start ${DiagLog.safeUrl(url)}")
             awayFromStart = !sameDocument(url, request.url)
         }
 
         // After "Startseite" or the sign-in return the game starts fresh: back must not lead to the pages before.
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
-            if (clearHistoryOnLoad) { clearHistoryOnLoad = false; view.post { view.clearHistory() } }
+            // Not for a blocked foreign page: it must disappear from the history, too.
+            if (clearHistoryOnLoad && url != null && guard.pageAllowed(url)) { clearHistoryOnLoad = false; view.post { view.clearHistory() } }
         }
 
         override fun onPageFinished(view: WebView, url: String) {

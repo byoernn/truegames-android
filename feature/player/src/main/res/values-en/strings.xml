@@ -14,6 +14,7 @@
     <string name="player_open_browser">Open in browser</string>
     <string name="player_crashed">The game crashed.</string>
     <string name="player_download_blocked">Downloads are disabled in the player.</string>
+    <string name="player_foreign_blocked">Other websites are blocked in the player.</string>
     <string name="player_no_app">No matching app found.</string>
     <string name="player_auth_no_game">Sign-in finished, but the game is no longer open. Start the game and sign in there again.</string>
     <string name="player_external_title">Leave TrueGames?</string>

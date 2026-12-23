@@ -89,7 +89,7 @@ Nicht Teil der App: Spielserver, Konten, Spielstände der Spiele. Konten verwalt
 | `:core:model` | Katalogmodell, Kuratierungs- und Entdecken-Regeln, `DiagOtlp`. Reines Kotlin ohne Android. |
 | `:core:data` | Katalog und Config laden und prüfen (Tink), Room-Datenbanken, Bibliothek, Erfolge |
 | `:core:ads` | Betriebsmodus und Werbe-ID-Regel. In Modus A nur die Prüfung, dass kein Werbe-SDK im Build ist. |
-| `:feature:player` | `PlayerActivity`, `AuthCallbackActivity`, `DiagLog`, `UrlPolicy`, `AuthLink`, `GameFiles` |
+| `:feature:player` | `PlayerActivity`, `AuthCallbackActivity`, `DiagLog`, `UrlPolicy`, `RequestGuard`, `AuthLink`, `GameFiles` |
 | `:baselineprofile` | Erzeugt das Baseline Profile. Braucht ein Gerät oder einen Emulator. |
 | `buildSrc` | Gradle-Logik: Version aus `version.txt`, Prüfung der Werbe-Konfiguration |
 
@@ -186,6 +186,9 @@ Die App muss sich wie die Referenz in `truegames-catalog/docs/client.md` verhalt
 ### 8.2 Härtung des Players
 
 - Die WebView lädt nur `https` und nur `allowedHosts` des Eintrags. `UrlPolicy` entscheidet, andere Adressen öffnen im Custom Tab.
+- `RequestGuard` prüft jede Anfrage ein zweites Mal, auch die eines Service Workers. Grund: Die WebView fragt bei POST-Formularen und iframes nicht nach. Ein Katalogspiel erreicht so nur seine `allowedHosts`.
+- Bei eigenen Links darf die Seite fremde Bilder und Skripte laden, weil viele Webseiten sie brauchen. Die Seite selbst muss auf ihrem Host bleiben.
+- Lädt trotzdem eine fremde Seite, geht der Player zur Startseite des Spiels zurück und zeigt einen Hinweis.
 - Dateizugriff, Ort, Kamera und Mikrofon sind aus. Downloads zeigen nur einen Hinweis.
 - Bei einem SSL-Fehler bricht die WebView ab.
 - Wenn der Render-Prozess abstürzt, zeigt der Player einen Fehler und beendet die Sitzung mit `CRASH`.
@@ -245,6 +248,7 @@ Fortschritt liest der Player beim Beenden aus `localStorage['truegames.progress'
 | A7 | 23.12.2026 | Katalog bei jedem Start laden, Update-Prüfung höchstens alle 15 min | Neue Spiele und Versionen sofort sichtbar. ETag hält die Last klein. | Einmal am Tag |
 | A8 | 23.12.2026 | Dateien für Spiele nur über System-Dialoge | Die Person wählt jede Datei selbst. Keine Speicherrechte nötig. | Blob-Downloads freigeben |
 | A9 | 23.12.2026 | Zurück-Geste geht zuerst im Spiel zurück | Erwartung der Person, wie im Browser | Geste öffnet immer das Menü |
+| A10 | 23.12.2026 | Zweite Sperre für jede Anfrage (`RequestGuard`), streng für Katalogspiele | POST-Formulare und iframes umgehen `shouldOverrideUrlLoading`. Grundlage für den Elternmodus. | Nur `UrlPolicy` |
 
 ## 10. Qualitätsanforderungen
 
@@ -252,6 +256,7 @@ Fortschritt liest der Player beim Beenden aus `localStorage['truegames.progress'
 | --- | --- |
 | Ein Katalog mit falscher Signatur kommt an. Die App behält den alten Katalog. | `CatalogRepositoryTest` mit den Testvektoren |
 | Ein Spiel will eine fremde Adresse laden. Sie öffnet im Custom Tab. | `UrlPolicyTest` |
+| Ein Spiel bettet eine fremde Seite ein oder schickt ein Formular dorthin. Der Player sperrt die Anfrage. | `RequestGuardTest` |
 | Ein Rücksprung von `truegames-id` gehört zu einem anderen Spiel. Der Player lehnt ihn ab. | `AuthLinkTest` |
 | Ein Spiel will eine APK speichern. Die App lehnt ab. | `GameFilesTest` |
 | Die WebView misst ihre Größe nach dem Inhalt. Das Spiel bleibt trotzdem sichtbar. | `PlayerLayoutTest` |
@@ -273,6 +278,7 @@ Vor jedem Release müssen diese Befehle fehlerfrei laufen:
 | Die Play-Version hat noch keinen Fingerprint in `assetlinks.json`. Der Login-Rücksprung geht dort nicht. | Nach Play App Signing den Fingerprint bei `truegames-id` eintragen. |
 | Stirbt der Prozess `:player` während der Anmeldung, geht der Rücksprung verloren. | Vorschlag: Spiel nach dem Rücksprung neu starten. Offen beim Inhaber. |
 | Es gibt keinen Gerätetest für `window.TrueGames` und die Datei-Dialoge. | Unit-Tests für die Regeln. Ein Lauf auf dem Gerät des Inhabers mit Käsekästchen bestätigt `saveFile` (23.12.2026). |
+| `RequestGuard` sieht keine WebSockets und keine Weiterleitungen in iframes. | Die Kuratierung prüft die Spiele. Eine fremde Hauptseite verlässt der Player. |
 | Kein TalkBack-Durchlauf auf einem echten Gerät | Vor dem Play-Upload durch den Inhaber |
 | `applicationId` ist nach dem ersten Play-Upload fest. | Vor dem Upload entscheiden. |
 
