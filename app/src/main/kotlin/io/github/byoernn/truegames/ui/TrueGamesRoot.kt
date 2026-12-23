@@ -121,11 +121,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
         snackbarHost = { SnackbarHost(snackbar) },
         // The column always exists, so Scaffold takes its height as top padding instead of the status bar inset.
         // It therefore keeps the status bar free itself (edge-to-edge since Android 15).
-        topBar = {
-            Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-                io.github.byoernn.truegames.ui.settings.DiagBanner(); update?.let { UpdateBanner(it, updateVm::dismiss) }
-            }
-        },
+        topBar = { TopBands(diag = { io.github.byoernn.truegames.ui.settings.DiagBanner() }, update = update, onLater = updateVm::dismiss) },
         bottomBar = {
             NavigationBar {
                 Tab.entries.forEach { tab ->
@@ -200,6 +196,15 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
                 AddAppScreen(apps, onAdd = { addVm.add(it) }, onBack = { nav.popBackStack() })
             }
         }
+    }
+}
+
+/** Diagnose and update banners above all screens. Keeps the status bar free (edge-to-edge since Android 15). */
+@Composable
+internal fun TopBands(diag: @Composable () -> Unit, update: io.github.byoernn.truegames.update.AvailableUpdate?, onLater: () -> Unit) {
+    Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+        diag()
+        update?.let { UpdateBanner(it, onLater) }
     }
 }
 
