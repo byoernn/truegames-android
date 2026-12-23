@@ -3,6 +3,10 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.7.2
+
+- Oberer Rand: Die Statusleiste von Android überdeckt den Titel „TrueGames“ in Entdecken nicht mehr. Seit 0.5.0 fehlte dort der Abstand.
+
 ## 0.7.1
 
 - Zurück-Geste im Spiel: Hat das Spiel eine vorige Seite, zum Beispiel von „Info“ zur Startseite, geht die Geste dorthin. Erst auf der Startseite des Spiels kommt „Weiterspielen oder beenden“. Nach „Startseite“ im Menü und nach dem Rücksprung von der Anmeldung beginnt der Verlauf neu.

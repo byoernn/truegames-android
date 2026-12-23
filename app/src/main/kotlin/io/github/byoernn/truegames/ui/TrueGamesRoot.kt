@@ -3,6 +3,10 @@ package io.github.byoernn.truegames.ui
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -115,7 +119,13 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { Column { io.github.byoernn.truegames.ui.settings.DiagBanner(); update?.let { UpdateBanner(it, updateVm::dismiss) } } },
+        // The column always exists, so Scaffold takes its height as top padding instead of the status bar inset.
+        // It therefore keeps the status bar free itself (edge-to-edge since Android 15).
+        topBar = {
+            Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                io.github.byoernn.truegames.ui.settings.DiagBanner(); update?.let { UpdateBanner(it, updateVm::dismiss) }
+            }
+        },
         bottomBar = {
             NavigationBar {
                 Tab.entries.forEach { tab ->
@@ -134,7 +144,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
             }
         },
     ) { padding ->
-        NavHost(nav, startDestination = Tab.DISCOVER.route, modifier = Modifier.padding(padding)) {
+        NavHost(nav, startDestination = Tab.DISCOVER.route, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
             composable(Tab.DISCOVER.route) { DiscoverScreen(ui, vm::selectCategory, openDetail) }
             composable(Tab.LIBRARY.route) {
                 LibraryRoute(libraryVm, libraryUi, LibraryActions(
