@@ -174,7 +174,7 @@ class PlayerActivity : ComponentActivity() {
             WebSettingsCompat.setSafeBrowsingEnabled(wv.settings, true)
         }
         // No "Open" or "Call" for marked addresses and numbers either.
-        if (request.locked) wv.setTextClassifier(TextClassifier.NO_OP)
+        if (request.locked && android.os.Build.VERSION.SDK_INT >= 27) wv.setTextClassifier(TextClassifier.NO_OP)
         CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false)
         // Passkeys (way B) only for entries that load truegames-id pages in the player themselves.
         // Other games get no access to the app's sign-in credentials.
