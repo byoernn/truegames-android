@@ -23,10 +23,12 @@ import io.github.byoernn.truegames.data.library.LibraryState
 import io.github.byoernn.truegames.data.library.LibraryType
 import io.github.byoernn.truegames.data.library.OpenMode
 import io.github.byoernn.truegames.data.library.SessionPrecision
+import io.github.byoernn.truegames.data.parental.ParentalStore
 import io.github.byoernn.truegames.library.LibrarySync
 import io.github.byoernn.truegames.sync.Connectivity
 import io.github.byoernn.truegames.model.CatalogEntry
 import io.github.byoernn.truegames.model.EntryStatus
+import io.github.byoernn.truegames.model.ParentalPolicy
 import io.github.byoernn.truegames.player.PlayerContract
 import io.github.byoernn.truegames.player.PlayerRequest
 import io.github.byoernn.truegames.player.PlayerResult
@@ -45,6 +47,7 @@ class LaunchActivity : ComponentActivity() {
 
     @Inject lateinit var catalog: CatalogRepository
     @Inject lateinit var library: LibraryRepository
+    @Inject lateinit var parental: ParentalStore
     @Inject lateinit var connectivity: Connectivity
 
     private var origin = LaunchOrigin.CATALOG
@@ -82,11 +85,12 @@ class LaunchActivity : ComponentActivity() {
         if (raw == null) {
             catalogEntry = null; entry = null
         } else if (isLibraryId) {
-            entry = library.byId(raw)?.takeIf { !it.pendingRemoval }
-            catalogEntry = entry?.catalogId?.let { id -> state.catalog.entries.firstOrNull { it.id == id } }
+            val stored = library.byId(raw)?.takeIf { !it.pendingRemoval }
+            catalogEntry = stored?.catalogId?.let { id -> state.catalog.entries.firstOrNull { it.id == id } }
+            entry = stored?.takeIf { mayStart(it.id, catalogEntry) }
         } else {
             catalogEntry = state.catalog.entries.firstOrNull { it.id == raw && it.status != EntryStatus.COMING_SOON }
-            entry = catalogEntry?.takeIf { it.id !in blocked }?.let { library.ensureCatalog(it, LibrarySync.lang()) }
+            entry = catalogEntry?.takeIf { it.id !in blocked && mayStart(LibraryRepository.catalogKey(it.id), it) }?.let { library.ensureCatalog(it, LibrarySync.lang()) }
         }
 
         val blockedNow = entry == null || entry.state == LibraryState.BLOCKED || (entry.catalogId != null && entry.catalogId in blocked)
@@ -113,6 +117,13 @@ class LaunchActivity : ComponentActivity() {
             else -> startLink(entry)
         }
     }
+
+    /**
+     * Parental mode: every start passes here, also shortcuts and deep links. The child gets the same message as for
+     * any other unavailable game, without a hint at the parental mode.
+     */
+    private fun mayStart(libraryId: String, catalogEntry: CatalogEntry?): Boolean =
+        ParentalPolicy.allows(parental.state.value, libraryId, catalogEntry?.ageRating?.usk)
 
     private suspend fun startLink(entry: LibraryEntry) {
         val url = entry.url ?: return unavailable(R.string.launch_unavailable)

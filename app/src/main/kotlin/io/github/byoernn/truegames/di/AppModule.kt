@@ -14,6 +14,8 @@ import io.github.byoernn.truegames.data.library.DeviceDatabase
 import io.github.byoernn.truegames.data.library.LibraryDatabase
 import io.github.byoernn.truegames.data.library.LibraryRepository
 import io.github.byoernn.truegames.data.library.LinkInspector
+import io.github.byoernn.truegames.data.parental.ParentalStore
+import io.github.byoernn.truegames.library.DeviceBootClock
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import java.io.File
@@ -43,6 +45,11 @@ object AppModule {
     @Provides @Singleton
     fun libraryRepository(@ApplicationContext context: Context) =
         LibraryRepository(LibraryDatabase.open(context), DeviceDatabase.open(context))
+
+    /** Outside the auto backup, see res/xml/backup_rules.xml. */
+    @Provides @Singleton
+    fun parentalStore(@ApplicationContext context: Context) =
+        ParentalStore(File(context.filesDir, "parental/parental.json"), DeviceBootClock(context), available = BuildConfig.PARENTAL_MODE)
 
     @Provides @Singleton
     fun achievementRepository(library: LibraryRepository) = AchievementRepository(library.libraryDb, library.deviceDb)

@@ -59,6 +59,7 @@ android {
         create("play") {
             dimension = "dist"
             buildConfigField("String", "UPDATE_REPO", "\"\"") // Play updates the app; no own check (Play policy)
+            buildConfigField("boolean", "PARENTAL_MODE", "false") // owner decision: only in the GitHub build
         }
         // github: APK on GitHub Releases (Obtainium). Own package so it never clashes with the Play build's signature.
         create("github") {
@@ -66,6 +67,7 @@ android {
             applicationIdSuffix = ".github"
             // Daily check of GitHub's latest release; the APK is only offered as a browser download.
             buildConfigField("String", "UPDATE_REPO", "\"byoernn/truegames-android\"")
+            buildConfigField("boolean", "PARENTAL_MODE", "true")
         }
     }
 

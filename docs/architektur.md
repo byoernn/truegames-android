@@ -100,6 +100,8 @@ Nicht Teil der App: Spielserver, Konten, Spielstände der Spiele. Konten verwalt
 | `CatalogRepository` | `:core:data` | Lädt Katalog und Config mit ETag, prüft Signatur und Version, hält den Cache |
 | `LibraryRepository` | `:core:data` | Einträge, Sitzungen, Fortschritt, Erfolge in `library.db` |
 | `CatalogViewModel` | `:app` | Entdecken und Suche, lädt den Katalog bei jedem App-Start |
+| `ParentalPolicy` | `:core:model` | Entscheidet im Elternmodus, ob ein Eintrag sichtbar ist und starten darf |
+| `ParentalStore` | `:core:data` | Einstellungen, Eltern-PIN und Wiederherstellungscode des Elternmodus |
 | `UpdateChecker` | `:app` | Fragt GitHub nach einer neuen Version, nur Variante `github` |
 | `DiagSettings` | `:app` | Diagnose ein und aus, Lauf-ID, Export, Senden an `truegames-diag` |
 | `LaunchActivity` | `:app` | Startet ein Spiel aus Katalog, Bibliothek, Shortcut oder Deep Link |
@@ -235,6 +237,20 @@ Fortschritt liest der Player beim Beenden aus `localStorage['truegames.progress'
 - Abschnittszeilen wie „Spielstart …“ tragen den Tag `----`. Beim Senden heißen sie `app.section`.
 - `DiagOtlp` wandelt das Protokoll in OTLP-LogRecords um. Die Severity folgt aus dem Tag.
 
+### 8.8 Elternmodus
+
+Nur in der Variante `github` (`BuildConfig.PARENTAL_MODE`). Stand: Regeln, PIN und Startprüfung sind fertig. Die Oberfläche fehlt noch, deshalb ist der Modus noch nicht einschaltbar.
+
+- **Altersstufen:** 0, 6, 12 und 16. Ein Katalogspiel ist erlaubt, wenn `ageRating.usk` höchstens so hoch ist wie die gewählte Stufe. Fehlt die Angabe, ist das Spiel gesperrt.
+- **Einzelne Einträge:** Eltern können Einträge einzeln erlauben oder sperren. Sperren geht vor. Eigene Links und Apps sind nur einzeln erlaubt.
+- **Startprüfung:** `LaunchActivity` prüft jeden Start, auch Verknüpfungen und `truegames://play/…`. Die Meldung ist dieselbe wie bei jedem nicht verfügbaren Spiel.
+- **Eltern-PIN:** 6 Ziffern, einfache Folgen sind verboten. Gespeichert ist nur ein PBKDF2-Hash.
+- **Fehlversuche:** Ab dem 5. Fehler gilt eine Wartezeit von 30 s, dann 1, 5, 15 und 60 min. Sie zählt ab Systemstart, nicht nach der Uhr. Nach einem Neustart beginnt sie von vorn.
+- **Freischaltung:** 5 min, nur im Arbeitsspeicher. Jede Änderung braucht sie.
+- **Wiederherstellungscode:** 12 Zeichen, einmal angezeigt, einmal nutzbar.
+- **Speicher:** `files/parental/parental.json`, nicht im Auto-Backup. Ist die Datei beschädigt, bleibt alles gesperrt.
+- **Grenze:** Wer die App-Daten löscht, schaltet den Elternmodus aus. Eine App kann das nicht verhindern.
+
 ## 9. Architekturentscheidungen
 
 | Nr. | Datum | Entscheidung | Begründung | Verworfen |
@@ -249,6 +265,8 @@ Fortschritt liest der Player beim Beenden aus `localStorage['truegames.progress'
 | A8 | 23.12.2026 | Dateien für Spiele nur über System-Dialoge | Die Person wählt jede Datei selbst. Keine Speicherrechte nötig. | Blob-Downloads freigeben |
 | A9 | 23.12.2026 | Zurück-Geste geht zuerst im Spiel zurück | Erwartung der Person, wie im Browser | Geste öffnet immer das Menü |
 | A10 | 23.12.2026 | Zweite Sperre für jede Anfrage (`RequestGuard`), streng für Katalogspiele | POST-Formulare und iframes umgehen `shouldOverrideUrlLoading`. Grundlage für den Elternmodus. | Nur `UrlPolicy` |
+| A11 | 24.12.2026 | Eigener Elternmodus mit eigener PIN, nur in der Variante `github` | Android bietet Apps keine Schnittstelle zur Elternsperre des Geräts. Passkey, Fingerabdruck und Geräte-PIN gibt auch das Kind frei. | Passkey; Play Age Signals |
+| A12 | 24.12.2026 | PIN-Hash ohne Android Keystore | Wer die Datei lesen kann, kann sie auch löschen. Ein Fehler im Keystore würde Eltern aussperren. | Hash an einen Keystore-Schlüssel binden |
 
 ## 10. Qualitätsanforderungen
 
@@ -257,6 +275,7 @@ Fortschritt liest der Player beim Beenden aus `localStorage['truegames.progress'
 | Ein Katalog mit falscher Signatur kommt an. Die App behält den alten Katalog. | `CatalogRepositoryTest` mit den Testvektoren |
 | Ein Spiel will eine fremde Adresse laden. Sie öffnet im Custom Tab. | `UrlPolicyTest` |
 | Ein Spiel bettet eine fremde Seite ein oder schickt ein Formular dorthin. Der Player sperrt die Anfrage. | `RequestGuardTest` |
+| Ein Kind öffnet ein gesperrtes Spiel oder rät die PIN, auch nach einem Neustart. Es bleibt gesperrt. | `ParentalPolicyTest`, `ParentalStoreTest` |
 | Ein Rücksprung von `truegames-id` gehört zu einem anderen Spiel. Der Player lehnt ihn ab. | `AuthLinkTest` |
 | Ein Spiel will eine APK speichern. Die App lehnt ab. | `GameFilesTest` |
 | Die WebView misst ihre Größe nach dem Inhalt. Das Spiel bleibt trotzdem sichtbar. | `PlayerLayoutTest` |
@@ -288,10 +307,13 @@ Vor jedem Release müssen diese Befehle fehlerfrei laufen:
 | --- | --- |
 | Aktive Spielzeit | Zeit mit sichtbarem Spiel ohne offenes Menü |
 | `allowedHosts` | Hosts eines Katalog-Eintrags, die der Player laden darf |
+| Altersstufe | Höchstes Alter, bis zu dem der Elternmodus Spiele zeigt: 0, 6, 12 oder 16 |
 | App-Link | Verifizierte `https`-Adresse, die Android direkt in der App öffnet |
 | Bibliothek | Liste der Spiele, Links und Apps der Person auf dem Gerät |
 | Custom Tab | Browser-Fenster über der App, aus AndroidX Browser |
 | Diagnose | Protokoll auf dem Gerät zur Fehlersuche, standardmäßig aus |
+| Eltern-PIN | 6 Ziffern, mit denen Eltern den Elternmodus ändern |
+| Elternmodus | Sperre in der App, die nur erlaubte Spiele zeigt und startet |
 | Eintrag | Ein Spiel im Katalog (`entries/<id>.json`) oder in der Bibliothek |
 | ETag | Kennung einer Datei-Version. Der Server antwortet mit 304, wenn sich nichts geändert hat. |
 | Katalog | Signierte Liste der kuratierten Spiele (`catalog.v1.json`) |
