@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.byoernn.truegames.data.catalog.CatalogRepository
 import io.github.byoernn.truegames.data.library.EntrySource
+import io.github.byoernn.truegames.data.parental.ParentalStore
 import io.github.byoernn.truegames.data.library.LibraryEntry
 import io.github.byoernn.truegames.data.library.LibraryRepository
 import io.github.byoernn.truegames.data.library.LibraryType
@@ -59,6 +60,7 @@ class AddLinkViewModel @Inject constructor(
     private val library: LibraryRepository,
     private val inspector: LinkInspector,
     private val catalog: CatalogRepository,
+    private val parental: ParentalStore,
     saved: SavedStateHandle,
 ) : ViewModel() {
     private val _form = MutableStateFlow(LinkForm())
@@ -127,6 +129,7 @@ class AddLinkViewModel @Inject constructor(
         viewModelScope.launch {
             val result = if (f.editId == null) {
                 library.addLink(f.name, f.url, f.openMode, f.orientation, f.iconUrl, f.type)
+                    .also { if (it is SaveResult.Saved) parental.allowNew(listOf(it.id)) }
             } else if (f.editSource == EntrySource.USER_URL) {
                 library.updateLink(f.editId, f.name, f.url, f.openMode, f.orientation, f.iconUrl)
             } else {

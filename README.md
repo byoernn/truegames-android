@@ -38,6 +38,7 @@ Dokumentation: [docs/README.md](docs/README.md), Architektur nach arc42 in [docs
 | M3b | TrueGames-Erfolge (12 Auslöser, Warteschlange, Play Games per Feature-Flag), Spiel-Fortschritt im Detail | ✓ |
 | M4 | Werbung | entfällt in Modus A (kein Ads-SDK im Release) |
 | M5 | Onboarding, Rechtstexte DE/EN, Sprache pro App (Android 13+), 200 % Schrift | ✓ (TalkBack-Durchlauf auf Gerät offen) |
+| 0.8 | Elternmodus in der Variante `github`: Altersstufen, Eltern-PIN, keine Wege in den Browser | ✓ (Gerätetest offen) |
 | M6 | Store-Eintrag, Data Safety, IARC, Closed Test | vorbereitet: Texte, Grafiken, Reviewer-Hinweis in `docs/store/` – Upload und Test durch Owner |
 
 <p>
@@ -111,6 +112,7 @@ Voraussetzungen: JDK 21, Android SDK mit `platforms;android-37.2` und `build-too
 | `library.db` | Katalog- und Link-Einträge, Sitzungen, letzte gültige Fortschrittsdatei | ja |
 | `device.db` | Apps, die der Nutzer hinzugefügt hat | **nein** (die App-Liste verlässt das Gerät nicht) |
 | `files/catalog/` | geprüfter Katalog-Cache | nein |
+| `files/parental/` | Einstellungen und PIN-Prüfwerte des Elternmodus | nein |
 
 Das Room-Schema liegt unter `core/data/schemas/`. Der Export (Einstellungen → Daten) enthält keine Spielstände und Apps nur auf Wunsch.
 

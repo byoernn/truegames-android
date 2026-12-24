@@ -20,6 +20,15 @@ class UrlPolicyTest {
         assertThat(UrlPolicy.decide("intent://scan/#Intent;scheme=zxing;end", hosts)).isEqualTo(UrlDecision.CONFIRM_EXTERNAL)
         assertThat(UrlPolicy.decide("market://details?id=x.y", hosts)).isEqualTo(UrlDecision.CONFIRM_EXTERNAL)
     }
+    @Test fun lockedPlayerNeverLeavesTheApp() {
+        val login = "https://${AuthLink.ID_HOST}/authorize?x=1"
+        for (u in listOf("https://github.com/", "http://querschlaeger.example.org/", "intent://x#Intent;end", "market://details?id=x.y", "mailto:a@b.c", login))
+            assertThat(UrlPolicy.decideLocked(u, hosts, loginAllowed = false)).isEqualTo(UrlDecision.BLOCK)
+        assertThat(UrlPolicy.decideLocked("https://querschlaeger.example.org/2", hosts, loginAllowed = false)).isEqualTo(UrlDecision.LOAD_IN_PLAYER)
+        assertThat(UrlPolicy.decideLocked(login, hosts, loginAllowed = true)).isEqualTo(UrlDecision.CUSTOM_TAB)
+        assertThat(UrlPolicy.decideLocked("https://github.com/", hosts, loginAllowed = true)).isEqualTo(UrlDecision.BLOCK)
+    }
+
     @Test fun dangerousSchemesBlocked() {
         for (u in listOf("file:///sdcard/x", "content://x/y", "javascript:alert(1)", "data:text/html,hi", "chrome://flags", "%%%"))
             assertThat(UrlPolicy.decide(u, hosts)).isEqualTo(UrlDecision.BLOCK)

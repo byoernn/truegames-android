@@ -6,6 +6,7 @@ Kurz gesagt: TrueGames hat kein Konto, kein Analytics, kein Crash-SDK und keine 
 - Deine Bibliothek, Spielzeiten und die Erfolge der Spiele speichert die App nur lokal.
 - Die Liste der Apps, die du hinzufügst, verlässt dein Gerät nie. Sie ist auch von der Android-Datensicherung ausgeschlossen.
 - Spielstände speichern die Spiele selbst. TrueGames liest nur die optionale Fortschrittsdatei eines geprüften Spiels (Schlüssel `truegames.progress`), um Erfolge anzuzeigen.
+- **Elternmodus (nur die Version von GitHub):** Die App speichert Altersstufe, deine Auswahl der Spiele und Prüfwerte der Eltern-PIN und des Wiederherstellungscodes, nicht die PIN selbst. Diese Daten verlassen dein Gerät nie und sind auch von der Android-Datensicherung ausgeschlossen.
 - **Diagnosemodus:** Nur wenn du ihn einschaltest, schreibt die App ein technisches Protokoll (Fehlermeldungen, Adressen der geladenen Seiten ohne Parameter, Geräte- und WebView-Version) auf dein Gerät. Nach 24 Stunden schaltet er sich selbst aus. Spiele können in dieser Zeit eigene technische Einträge anhängen. Das Protokoll verlässt das Gerät nur, wenn du es selbst speicherst, teilst oder sendest.
 
 ## Verbindungen, die die App aufbaut

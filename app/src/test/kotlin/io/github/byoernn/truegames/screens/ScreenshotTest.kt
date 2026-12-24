@@ -24,6 +24,12 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.assertIsDisplayed
 import io.github.byoernn.truegames.ui.discover.DiscoverScreen
+import io.github.byoernn.truegames.model.ParentalSettings
+import io.github.byoernn.truegames.model.ParentalState
+import io.github.byoernn.truegames.ui.parental.ParentalActions
+import io.github.byoernn.truegames.ui.parental.ParentalItem
+import io.github.byoernn.truegames.ui.parental.ParentalScreen
+import io.github.byoernn.truegames.ui.parental.ParentalUi
 import io.github.byoernn.truegames.ui.search.SearchScreen
 import io.github.byoernn.truegames.ui.settings.SettingsScreen
 import io.github.byoernn.truegames.data.catalog.RefreshResult
@@ -184,5 +190,13 @@ class ScreenshotTest {
             InstalledApp("a.notes", "Notizen", false, false),
         ), {}, {})
     }
+    @Test fun parentalSetup() = shot("parental-setup") { ParentalScreen(ParentalUi(catalogMaxAge = 12), ParentalActions(), {}) }
+    @Test fun parentalManage() = shot("parental-manage") {
+        val games = ui().state.catalog.entries.map { ParentalItem("cat-${it.id}", it.title.get("de"), it.ageRating.usk, it.ageRating.usk <= 6) }
+        ParentalScreen(ParentalUi(ParentalState.Active(ParentalSettings(6)), unlocked = true, items = games, catalogMaxAge = 12), ParentalActions(), {})
+    }
+    @Config(fontScale = 2.0f)
+    @Test fun parentalUnlockLargeFont() = shot("parental-unlock-font200") { ParentalScreen(ParentalUi(ParentalState.Active(ParentalSettings(6))), ParentalActions(), {}) }
+
     @Test fun settings() = shot("settings") { SettingsScreen(ui(), false, onRefresh = { RefreshResult.Skipped }) }
 }

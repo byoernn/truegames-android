@@ -1,5 +1,7 @@
 package io.github.byoernn.truegames.ui.detail
 
+import io.github.byoernn.truegames.parental.ExternalOpener
+import io.github.byoernn.truegames.ui.parental.LocalRestricted
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -82,7 +84,7 @@ fun DetailScreen(ui: CatalogUi, entryId: String, onBack: () -> Unit, onPlay: (Ca
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             },
             actions = {
-                if (entry != null) IconButton(onClick = { share(context, entry, ui.lang) }) {
+                if (entry != null && !LocalRestricted.current) IconButton(onClick = { share(context, entry, ui.lang) }) {
                     Icon(Icons.Filled.Share, stringResource(R.string.share))
                 }
             },
@@ -157,6 +159,7 @@ private fun DetailContent(entry: CatalogEntry, ui: CatalogUi, onPlay: (CatalogEn
                         }
                     entry.type == EntryType.ANDROID && installed ->
                         Button(onClick = { onPlay(entry) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cta_open)) }
+                    entry.type == EntryType.ANDROID && LocalRestricted.current -> Text(stringResource(R.string.launch_not_installed))
                     entry.type == EntryType.ANDROID ->
                         Button(onClick = { openPlayStore(context, entry.android!!.packageName, entry.android!!.playUrl) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cta_play_store)) }
                     else ->
@@ -193,7 +196,7 @@ private fun DetailContent(entry: CatalogEntry, ui: CatalogUi, onPlay: (CatalogEn
                     },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                entry.sourceUrl?.let { url ->
+                entry.sourceUrl?.takeIf { !LocalRestricted.current }?.let { url ->
                     TextButton(onClick = { openUrl(context, url) }) { Text(stringResource(R.string.source)) }
                 }
             }
@@ -224,7 +227,7 @@ private fun isInstalled(context: Context, pkg: String): Boolean =
 
 private fun openPlayStore(context: Context, pkg: String, playUrl: String) {
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).setPackage("com.android.vending"))
+        ExternalOpener.start(context, Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).setPackage("com.android.vending"))
     } catch (_: ActivityNotFoundException) {
         openUrl(context, playUrl)
     }
@@ -232,12 +235,12 @@ private fun openPlayStore(context: Context, pkg: String, playUrl: String) {
 
 internal fun openUrl(context: Context, url: String) {
     runCatching {
-        androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, Uri.parse(url))
-    }.onFailure { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+        ExternalOpener.customTab(context, Uri.parse(url))
+    }.onFailure { runCatching { ExternalOpener.start(context, Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
 }
 
 private fun share(context: Context, entry: CatalogEntry, lang: String) {
     val link = entry.web?.url ?: entry.android?.playUrl ?: return
     val text = context.getString(R.string.share_text, entry.title.get(lang), link)
-    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+    ExternalOpener.start(context, Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 }

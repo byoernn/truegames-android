@@ -1,6 +1,6 @@
 # Dokumentation
 
-Stand: 23.12.2026
+Stand: 24.12.2026
 
 | Datei | Inhalt |
 | --- | --- |
@@ -21,6 +21,14 @@ Verwandte Dokumente in anderen Repos:
 
 ## Offene Punkte
 
+- [ ] Elternmodus (0.8.0) auf einem echten Gerät prüfen (Inhaber), mit dem Artefakt `apk-github-beta` aus dem Workflow „Android“:
+  - Einrichten mit USK 0. Spiele ab 6 und 12 fehlen in Entdecken, Suche und Bibliothek.
+  - Eine vorher angelegte Verknüpfung zu einem gesperrten Spiel startet es nicht.
+  - In einem Spiel einen Link nach außen antippen. Kein Browser öffnet.
+  - App verlassen und zurückkehren. Der Elternbereich ist gesperrt.
+  - Ein laufendes Spiel endet, wenn der Elternmodus inzwischen eingeschaltet wurde.
+  - Querschläger und Käsekästchen online spielen, auch die Anmeldung mit eingeschaltetem Schalter.
+  - Ein Spiel offline starten.
 - [ ] Play-Store-Upload: `applicationId` endgültig festlegen, Upload-Schlüssel erzeugen, Store-Eintrag und Closed Test (Inhaber).
 - [ ] Nach Play App Signing den Fingerprint von `io.github.byoernn.truegames` bei `truegames-id` in `assetlinks.json` eintragen.
 - [ ] TalkBack-Durchlauf auf einem echten Gerät.

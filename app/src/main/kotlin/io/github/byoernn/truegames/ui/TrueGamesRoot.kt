@@ -26,6 +26,13 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import io.github.byoernn.truegames.model.ParentalState
+import io.github.byoernn.truegames.ui.parental.LocalRestricted
+import io.github.byoernn.truegames.ui.parental.ParentalCard
+import io.github.byoernn.truegames.ui.parental.ParentalScreen
+import io.github.byoernn.truegames.ui.parental.ParentalViewModel
+import io.github.byoernn.truegames.ui.parental.UnlockedBanner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -102,11 +109,15 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
     val update by updateVm.available.collectAsStateWithLifecycle()
     val latestUpdate by updateVm.latest.collectAsStateWithLifecycle()
     val startUpdate by vm.startUpdate.collectAsStateWithLifecycle()
+    val parentalVm: ParentalViewModel = hiltViewModel()
+    val parentalUi by parentalVm.ui.collectAsStateWithLifecycle()
+    val restricted = parentalUi.restricted
     val snackbar = remember { SnackbarHostState() }
     val catalogUpdated = stringResource(R.string.catalog_updated_on_start)
     LaunchedEffect(startUpdate) {
         if (startUpdate != null) { vm.startUpdateShown(); snackbar.showSnackbar(catalogUpdated) }
     }
+    val needsPin = stringResource(R.string.parental_needs_pin)
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
     val openDetail: (String) -> Unit = { nav.navigate("detail/$it") }
@@ -114,14 +125,26 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
     val playLibrary: (LibraryEntry) -> Unit = { onLaunch(it.id, LaunchOrigin.LIBRARY) }
 
     LaunchedEffect(sharedText) {
-        if (!sharedText.isNullOrBlank()) { addLink(sharedText); onSharedConsumed() }
+        if (!sharedText.isNullOrBlank()) {
+            if (restricted) snackbar.showSnackbar(needsPin) else addLink(sharedText)
+            onSharedConsumed()
+        }
+    }
+    // The parents' area was locked while a screen for adding or editing was open.
+    LaunchedEffect(restricted, current) {
+        if (restricted && current != null && PARENT_ROUTES.any { current.startsWith(it) }) nav.popBackStack()
     }
 
-    Scaffold(
+    CompositionLocalProvider(LocalRestricted provides restricted) { Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         // The column always exists, so Scaffold takes its height as top padding instead of the status bar inset.
         // It therefore keeps the status bar free itself (edge-to-edge since Android 15).
-        topBar = { TopBands(diag = { io.github.byoernn.truegames.ui.settings.DiagBanner() }, update = update, onLater = updateVm::dismiss) },
+        topBar = {
+            TopBands(diag = {
+                io.github.byoernn.truegames.ui.settings.DiagBanner()
+                if (parentalUi.state != ParentalState.Off && parentalUi.unlocked) UnlockedBanner(parentalVm.actions.lock)
+            }, update = update.takeIf { !restricted }, onLater = updateVm::dismiss)
+        },
         bottomBar = {
             NavigationBar {
                 Tab.entries.forEach { tab ->
@@ -162,6 +185,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
                 val achievements by achVm.items.collectAsStateWithLifecycle()
                 val context = LocalContext.current
                 SettingsScreen(ui, refreshing, vm::refreshNow, data = {
+                    if (parentalVm.available) ParentalCard(parentalUi.state) { nav.navigate("parental") }
                     AppAchievementsCard(achievements, PlayGames.available(context))
                     DataCard(dataVm)
                     io.github.byoernn.truegames.ui.settings.DiagnoseCard()
@@ -179,25 +203,29 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
                 )
             }
             composable("add/link?url={url}", arguments = listOf(navArgument("url") { type = NavType.StringType; defaultValue = "" })) {
-                LinkRoute(ui.lang, onBack = { nav.popBackStack() }, onOpenCatalog = { id -> nav.popBackStack(); openDetail(id) })
+                if (!restricted) LinkRoute(ui.lang, onBack = { nav.popBackStack() }, onOpenCatalog = { id -> nav.popBackStack(); openDetail(id) })
             }
             composable("entry/{entryId}/edit") {
-                LinkRoute(ui.lang, onBack = { nav.popBackStack() }, onOpenCatalog = openDetail)
+                if (!restricted) LinkRoute(ui.lang, onBack = { nav.popBackStack() }, onOpenCatalog = openDetail)
             }
             composable("legal/{doc}") { entry ->
                 val doc = LegalDoc.entries.firstOrNull { it.name == entry.arguments?.getString("doc") } ?: LegalDoc.IMPRINT
                 LegalScreen(doc, ui.lang, onBack = { nav.popBackStack() })
             }
+            composable("parental") { ParentalScreen(parentalUi, parentalVm.actions, onBack = { nav.popBackStack() }) }
             composable("add/app") {
                 val addVm: AddAppViewModel = hiltViewModel()
                 val apps by addVm.apps.collectAsStateWithLifecycle()
                 val done by addVm.done.collectAsStateWithLifecycle()
                 LaunchedEffect(done) { if (done) nav.popBackStack() }
-                AddAppScreen(apps, onAdd = { addVm.add(it) }, onBack = { nav.popBackStack() })
+                if (!restricted) AddAppScreen(apps, onAdd = { addVm.add(it) }, onBack = { nav.popBackStack() })
             }
         }
-    }
+    } }
 }
+
+/** Screens only the parents may use while the parental mode is on. */
+private val PARENT_ROUTES = listOf("add/", "entry/")
 
 /** Diagnose and update banners above all screens. Keeps the status bar free (edge-to-edge since Android 15). */
 @Composable

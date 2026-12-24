@@ -1,5 +1,6 @@
 package io.github.byoernn.truegames.ui.settings
 
+import io.github.byoernn.truegames.ui.parental.LocalRestricted
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -90,20 +91,25 @@ fun DataCard(vm: DataViewModel) {
         uri?.let { vm.export(it, includeApps) }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::import) }
+    val restricted = LocalRestricted.current
+    // The file dialog locks the parents' area. The launchers above must stay, and the result must be visible.
+    if (restricted && message == null) return
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.settings_data), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            Text(stringResource(R.string.export_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(
-                Modifier.fillMaxWidth().toggleable(value = includeApps, role = Role.Switch, onValueChange = { includeApps = it }),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.export_include_apps), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Switch(checked = includeApps, onCheckedChange = null)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { exportLauncher.launch("truegames-bibliothek.json") }) { Text(stringResource(R.string.export)) }
-                OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text(stringResource(R.string.import_)) }
+            if (!restricted) {
+                Text(stringResource(R.string.export_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.fillMaxWidth().toggleable(value = includeApps, role = Role.Switch, onValueChange = { includeApps = it }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.export_include_apps), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = includeApps, onCheckedChange = null)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { exportLauncher.launch("truegames-bibliothek.json") }) { Text(stringResource(R.string.export)) }
+                    OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text(stringResource(R.string.import_)) }
+                }
             }
             message?.let { m -> Text(stringResource(m.res, *m.args.toTypedArray()), style = MaterialTheme.typography.bodySmall) }
         }
@@ -116,10 +122,10 @@ fun LegalCard(onOpen: (io.github.byoernn.truegames.ui.legal.LegalDoc) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !LocalRestricted.current) {
                 SettingsRow(stringResource(R.string.settings_language), stringResource(R.string.settings_language_hint)) {
                     runCatching {
-                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,
+                        io.github.byoernn.truegames.parental.ExternalOpener.start(context, android.content.Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,
                             android.net.Uri.fromParts("package", context.packageName, null)))
                     }
                 }

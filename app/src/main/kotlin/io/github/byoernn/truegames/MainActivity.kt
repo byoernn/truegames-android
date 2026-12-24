@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
     private val shared = mutableStateOf<String?>(null)
 
     @Inject lateinit var librarySync: LibrarySync
+    @Inject lateinit var parental: io.github.byoernn.truegames.data.parental.ParentalStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -50,6 +51,12 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         PlayGames.attach(this)
         librarySync.flushAsync()
+    }
+
+    /** Leaving the app locks the parents' area again. */
+    override fun onStop() {
+        if (!isChangingConfigurations) parental.lock()
+        super.onStop()
     }
 
     override fun onPause() {

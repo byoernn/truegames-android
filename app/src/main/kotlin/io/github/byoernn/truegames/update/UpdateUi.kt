@@ -34,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.byoernn.truegames.R
+import io.github.byoernn.truegames.parental.ExternalOpener
+import io.github.byoernn.truegames.ui.parental.LocalRestricted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -54,7 +56,7 @@ class UpdateViewModel @Inject constructor(private val checker: UpdateChecker) : 
 
 internal fun openInBrowser(context: Context, url: String) {
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
+        ExternalOpener.start(context, Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
     } catch (_: ActivityNotFoundException) { }
 }
 
@@ -103,7 +105,8 @@ fun UpdateCard(vm: UpdateViewModel) {
                     }
                 }) { Text(stringResource(R.string.update_check)) }
                 found?.let { u ->
-                    Button(onClick = { openInBrowser(context, u.download) }) { Text(stringResource(R.string.update_download_version, u.version)) }
+                    if (LocalRestricted.current) Text(stringResource(R.string.parental_needs_pin))
+                    else Button(onClick = { openInBrowser(context, u.download) }) { Text(stringResource(R.string.update_download_version, u.version)) }
                 }
             }
         }

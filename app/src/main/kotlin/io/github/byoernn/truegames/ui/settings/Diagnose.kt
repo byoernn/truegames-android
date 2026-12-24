@@ -201,6 +201,8 @@ fun DiagnoseCard() {
             saved
         }.getOrElse { saveFailed }
     }
+    // Sending, saving and sharing are for the parents only. The launcher above must stay: its dialog locks the parents' area.
+    if (io.github.byoernn.truegames.ui.parental.LocalRestricted.current) return
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.diag_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -234,7 +236,7 @@ fun DiagnoseCard() {
                 OutlinedButton(enabled = size > 0, onClick = { saveLauncher.launch("truegames-diagnose.txt") }) { Text(stringResource(R.string.diag_save)) }
                 OutlinedButton(enabled = size > 0, onClick = {
                     runCatching {
-                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                        io.github.byoernn.truegames.parental.ExternalOpener.start(context, Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_SUBJECT, "TrueGames Diagnoseprotokoll")
                             .putExtra(Intent.EXTRA_TEXT, DiagSettings.export(context)), null))
                     }

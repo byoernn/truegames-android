@@ -9,6 +9,8 @@ import io.github.byoernn.truegames.data.library.GameProgressRow
 import io.github.byoernn.truegames.data.library.LibraryEntry
 import io.github.byoernn.truegames.data.library.LibraryRepository
 import io.github.byoernn.truegames.data.library.LibraryType
+import io.github.byoernn.truegames.data.parental.ParentalStore
+import io.github.byoernn.truegames.parental.allows
 import io.github.byoernn.truegames.library.LibrarySync
 import io.github.byoernn.truegames.model.CatalogEntry
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,12 +67,19 @@ object LibrarySelection {
 class LibraryViewModel @Inject constructor(
     private val repository: LibraryRepository,
     catalog: CatalogRepository,
+    parental: ParentalStore,
     private val sync: LibrarySync,
 ) : ViewModel() {
     private val filter = MutableStateFlow(LibraryFilter.ALL)
     private val sort = MutableStateFlow(LibrarySort.LAST_PLAYED)
 
-    val ui: StateFlow<LibraryUi> = combine(repository.entries, repository.progress, filter, sort, catalog.state) { all, progress, f, s, cs ->
+    /** Without the entries the parental mode blocks. */
+    private val visible = combine(repository.entries, catalog.state, parental.state) { all, cs, p ->
+        val usk = cs.catalog.entries.associate { it.id to it.ageRating.usk }
+        all.filter { p.allows(it, usk[it.catalogId]) }
+    }
+
+    val ui: StateFlow<LibraryUi> = combine(visible, repository.progress, filter, sort, catalog.state) { all, progress, f, s, cs ->
         LibraryUi(
             loaded = true,
             total = all.size,
@@ -81,7 +90,7 @@ class LibraryViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUi())
 
-    val all: StateFlow<List<LibraryEntry>> = repository.entries.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val all: StateFlow<List<LibraryEntry>> = visible.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun toggleWatchlist(entry: CatalogEntry) = viewModelScope.launch { repository.toggleWatchlist(entry, LibrarySync.lang()) }
 

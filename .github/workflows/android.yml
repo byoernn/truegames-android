@@ -26,12 +26,12 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-37.2 build-tools;37.0.0 platform-tools'
-      - name: Build playDebug, playBeta, playRelease, githubRelease (incl. ad-ID check)
-        run: ./gradlew assemblePlayDebug assemblePlayBeta assemblePlayRelease assembleGithubRelease
+      - name: Build playDebug, playBeta, playRelease, githubBeta, githubRelease (incl. ad-ID check)
+        run: ./gradlew assemblePlayDebug assemblePlayBeta assemblePlayRelease assembleGithubBeta assembleGithubRelease
       - name: Unit tests
         run: ./gradlew testPlayDebugUnitTest testGithubDebugUnitTest :core:model:test :core:ads:test :core:data:testDebugUnitTest :feature:player:testDebugUnitTest
       - name: Lint
-        run: ./gradlew lintPlayDebug
+        run: ./gradlew lintPlayDebug lintGithubDebug
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -45,3 +45,8 @@ jobs:
           path: |
             app/build/outputs/apk/play/debug/*.apk
             app/build/outputs/apk/play/beta/*.apk
+      # Test build of the GitHub variant (with parental mode); installs next to the released app.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-github-beta
+          path: app/build/outputs/apk/github/beta/*.apk

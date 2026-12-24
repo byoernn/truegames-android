@@ -38,12 +38,15 @@ sealed interface UnlockResult {
  * Changes need [unlock] first. The unlock lives in memory only, for [UNLOCK_MS] or until [lock].
  * Writing methods throw IOException if the file cannot be written; then nothing has changed.
  *
+ * @param epochFile changes with every change of the settings. The player process compares it, see PlayerRequest.epoch:
+ *   a game started under other rules must not continue.
  * @param available false in the Play build: the mode is always off and cannot be switched on.
  */
 class ParentalStore(
     private val file: File,
     private val clock: BootClock,
-    private val available: Boolean,
+    val available: Boolean,
+    private val epochFile: File = File(file.path + ".epoch"),
     private val iterations: Int = ITERATIONS,
     private val random: SecureRandom = SecureRandom(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
@@ -63,64 +66,86 @@ class ParentalStore(
     val state: StateFlow<ParentalState> = _state.asStateFlow()
 
     @Volatile private var unlockedAt: Long? = null
+    private val _unlocked = MutableStateFlow(false)
+    /** For the UI. It does not notice that the time is over; [isUnlocked] does. */
+    val unlocked: StateFlow<Boolean> = _unlocked.asStateFlow()
+
+    /** The mode is on and not unlocked: no adding, importing or leaving the app. */
+    val isRestricted: Boolean get() = _state.value != ParentalState.Off && !isUnlocked
+
+    fun epoch(): String = runCatching { epochFile.readText() }.getOrDefault("")
 
     val isUnlocked: Boolean get() = unlockedAt?.let { clock.elapsed() - it in 0 until UNLOCK_MS } == true
 
     /** Ends the unlock, e.g. when the app goes to the background. */
-    fun lock() { unlockedAt = null }
+    fun lock() { unlockedAt = null; _unlocked.value = false }
 
-    /** Switches the mode on. @return the recovery code, shown once and never stored in clear text. */
-    suspend fun enable(pin: String, settings: ParentalSettings): String = change {
+    private fun openLock() { unlockedAt = clock.elapsed(); _unlocked.value = true }
+
+    /** Switches the mode on; it is unlocked at first. @return the recovery code, shown once and never stored in clear text. */
+    suspend fun enable(pin: String, settings: ParentalSettings): String = exclusive {
         check(available && _state.value == ParentalState.Off) { "parental mode cannot be switched on" }
         require(ParentalPin.check(pin) == null) { "PIN" }
         val code = RecoveryCode.create(random)
+        newEpoch()
         save(Data(VERSION, settings, hash(pin), hash(RecoveryCode.normalize(code))))
-        lock()
+        openLock()
         code
     }
 
-    suspend fun unlock(pin: String): UnlockResult = change {
-        attempt({ it.pin.matches(pin) }) { unlockedAt = clock.elapsed() }
+    suspend fun unlock(pin: String): UnlockResult = exclusive {
+        attempt({ it.pin.matches(pin) }) { openLock() }
     }
 
     /**
      * Forgotten PIN: sets [newPin] with the recovery code, which is then used up. Attempts count like PIN attempts.
      * @return the result and, if it is [UnlockResult.Unlocked], the new recovery code.
      */
-    suspend fun recover(code: String, newPin: String): Pair<UnlockResult, String?> = change {
+    suspend fun recover(code: String, newPin: String): Pair<UnlockResult, String?> = exclusive {
         require(ParentalPin.check(newPin) == null) { "PIN" }
         var next: String? = null
         val result = attempt({ it.recovery.matches(RecoveryCode.normalize(code)) }) { d ->
             val created = RecoveryCode.create(random)
             save(d.copy(pin = hash(newPin), recovery = hash(RecoveryCode.normalize(created))))
             next = created
-            unlockedAt = clock.elapsed()
+            openLock()
         }
         result to next
     }
 
     /** @return false if the mode is not unlocked. */
-    suspend fun update(settings: ParentalSettings): Boolean = unlocked { save(it.copy(settings = settings)) }
+    suspend fun update(settings: ParentalSettings): Boolean = exclusive { applySettings(settings) }
 
     /** @return false if the mode is not unlocked. */
     suspend fun changePin(newPin: String): Boolean {
         require(ParentalPin.check(newPin) == null) { "PIN" }
-        return unlocked { save(it.copy(pin = hash(newPin))) }
+        return exclusive { ifUnlocked { save(it.copy(pin = hash(newPin))) } }
+    }
+
+    /** Allows an entry the parents have just added. No effect if the mode is off or locked. */
+    suspend fun allowNew(libraryIds: Collection<String>) {
+        exclusive { data?.settings?.let { s -> applySettings(libraryIds.fold(s) { acc, id -> acc.withChoice(id, null, allow = true) }) } }
+    }
+
+    private fun applySettings(settings: ParentalSettings): Boolean = ifUnlocked {
+        if (settings != it.settings) { newEpoch(); save(it.copy(settings = settings)) }
     }
 
     /** Switches the mode off. @return false if the mode is not unlocked. */
-    suspend fun disable(): Boolean = unlocked {
+    suspend fun disable(): Boolean = exclusive { ifUnlocked {
         Files.deleteIfExists(file.toPath())
         data = null
         lock()
         _state.value = ParentalState.Off
-    }
+    } }
 
-    private suspend fun <T> change(block: () -> T): T = withContext(io) { mutex.withLock { block() } }
+    private suspend fun <T> exclusive(block: () -> T): T = withContext(io) { mutex.withLock { block() } }
 
-    private suspend fun unlocked(block: (Data) -> Unit): Boolean = change {
+    private fun ifUnlocked(block: (Data) -> Unit): Boolean {
         val d = data
-        if (d == null || !isUnlocked) false else { block(d); true }
+        if (d == null || !isUnlocked) return false
+        block(d)
+        return true
     }
 
     private fun attempt(matches: (Data) -> Boolean, onSuccess: (Data) -> Unit): UnlockResult {
@@ -147,6 +172,12 @@ class ParentalStore(
             ?: return ParentalState.Damaged
         data = d
         return ParentalState.Active(d.settings)
+    }
+
+    /** Written before the settings: if saving fails afterwards, a running game only ends needlessly. */
+    private fun newEpoch() {
+        epochFile.parentFile?.mkdirs()
+        epochFile.writeText(random.nextLong().toString())
     }
 
     /** Atomic: after a crash there is either the old or the new file, never half of one. */

@@ -34,6 +34,15 @@ class ParentalPolicyTest {
         assertThat(ParentalPolicy.allows(active(12, setOf("cat-x"), setOf("cat-x")), "cat-x", 0)).isFalse()
     }
 
+    @Test fun choiceIsStoredOnlyWhenItDiffersFromTheLevel() {
+        val s = ParentalSettings(6)
+        assertThat(s.withChoice("cat-x", 0, allow = true)).isEqualTo(s)
+        assertThat(s.withChoice("cat-x", 12, allow = true).allowedIds).containsExactly("cat-x")
+        assertThat(s.withChoice("cat-x", 0, allow = false).blockedIds).containsExactly("cat-x")
+        assertThat(s.withChoice("cat-x", 0, allow = false).withChoice("cat-x", 0, allow = true)).isEqualTo(s)
+        assertThat(s.withChoice("url-1", null, allow = true).withChoice("url-1", null, allow = false)).isEqualTo(s)
+    }
+
     @Test fun damagedDataBlocksEverything() =
         assertThat(ParentalPolicy.allows(ParentalState.Damaged, "cat-x", 0)).isFalse()
 }

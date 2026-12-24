@@ -11,7 +11,19 @@ data class ParentalSettings(
     val allowedIds: Set<String> = emptySet(),
     /** Blocked one by one, although the age level would fit. Wins over [allowedIds]. */
     val blockedIds: Set<String> = emptySet(),
-)
+    /** Games may open the sign-in at truegames-id in a browser tab. Off: no way from a game to the browser. */
+    val allowLogin: Boolean = false,
+) {
+    /** Allows or blocks one entry. Stores an exception only if the age level alone decides differently. */
+    fun withChoice(libraryId: String, usk: Int?, allow: Boolean): ParentalSettings {
+        val base = copy(allowedIds = allowedIds - libraryId, blockedIds = blockedIds - libraryId)
+        return when {
+            ParentalPolicy.allows(ParentalState.Active(base), libraryId, usk) == allow -> base
+            allow -> base.copy(allowedIds = base.allowedIds + libraryId)
+            else -> base.copy(blockedIds = base.blockedIds + libraryId)
+        }
+    }
+}
 
 sealed interface ParentalState {
     data object Off : ParentalState

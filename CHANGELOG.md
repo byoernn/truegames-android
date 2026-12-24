@@ -3,6 +3,15 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.8.0
+
+- Elternmodus (nur in dieser Version von GitHub): Unter Einstellungen → Elternmodus wählst du eine Altersstufe (USK 0, 6, 12 oder 16) und eine Eltern-PIN mit 6 Ziffern. Die App zeigt deinem Kind danach nur erlaubte Spiele. Gesperrte Spiele sind unsichtbar und starten auch nicht über Verknüpfungen.
+- Du kannst einzelne Spiele abweichend vom Alter erlauben oder sperren. Eigene Links und Apps sind gesperrt, bis du sie erlaubst. Links, die den Browser öffnen, bleiben immer gesperrt.
+- Ohne PIN führt kein Weg aus der App in den Browser: Links nach außen, Teilen, Import und Export, Hinzufügen und der Update-Download brauchen die PIN. In Spielen sind Links nach außen gesperrt. Die Anmeldung in Spielen erlaubst du bei Bedarf eigens.
+- PIN vergessen: Der Wiederherstellungscode vom Einrichten setzt eine neue PIN. Nach 5 falschen Eingaben gibt es eine Wartezeit.
+- Grenze: Wer die App-Daten löscht oder die App neu installiert, schaltet den Elternmodus aus. Andere Browser und Apps auf dem Gerät sperrt TrueGames nicht. Dafür ist die Kindersicherung des Geräts da, zum Beispiel Google Family Link.
+- Player: Eine zweite Sperre prüft jede Anfrage eines Spiels. Katalogspiele erreichen nur ihre eigenen Adressen, auch bei Formularen und eingebetteten Seiten.
+
 ## 0.7.2
 
 - Oberer Rand: Die Statusleiste von Android überdeckt den Titel „TrueGames“ in Entdecken nicht mehr. Seit 0.5.0 fehlte dort der Abstand.

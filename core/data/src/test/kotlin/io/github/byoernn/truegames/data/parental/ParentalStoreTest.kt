@@ -34,7 +34,9 @@ class ParentalStoreTest {
 
     @Test fun changesNeedTheUnlock() = runBlocking {
         val s = store(); s.enable(pin, settings)
-        assertThat(s.isUnlocked).isFalse()
+        assertThat(s.isUnlocked).isTrue() // the parents have just set the PIN
+        s.lock()
+        assertThat(s.isRestricted).isTrue()
         assertThat(s.update(ParentalSettings(16))).isFalse()
         assertThat(s.changePin("730518")).isFalse()
         assertThat(s.disable()).isFalse()
@@ -114,6 +116,25 @@ class ParentalStoreTest {
         val play = store(available = false)
         assertThat(play.state.value).isEqualTo(ParentalState.Off)
         assertThat(runCatching { play.enable(pin, settings) }.isFailure).isTrue()
+    }
+
+    @Test fun epochChangesWithTheRulesOnly() = runBlocking {
+        val s = store()
+        assertThat(s.epoch()).isEmpty()
+        s.enable(pin, settings)
+        val first = s.epoch()
+        assertThat(first).isNotEmpty()
+        s.lock(); s.unlock(pin); s.update(settings)
+        assertThat(s.epoch()).isEqualTo(first)
+        s.update(ParentalSettings(0))
+        assertThat(s.epoch()).isNotEqualTo(first)
+    }
+
+    @Test fun newEntriesOfTheParentsAreAllowedOnlyWhileUnlocked() = runBlocking<Unit> {
+        val s = store(); s.allowNew(listOf("url-0"))
+        assertThat(s.state.value).isEqualTo(ParentalState.Off)
+        s.enable(pin, settings); s.allowNew(listOf("url-1", "app-1")); s.lock(); s.allowNew(listOf("url-2"))
+        assertThat((s.state.value as ParentalState.Active).settings.allowedIds).containsExactly("url-1", "app-1")
     }
 
     @Test fun enableTwiceDoesNotReplaceThePin() = runBlocking {

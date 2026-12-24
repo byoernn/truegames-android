@@ -1,5 +1,6 @@
 package io.github.byoernn.truegames.ui.search
 
+import io.github.byoernn.truegames.ui.parental.LocalRestricted
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -79,7 +80,7 @@ fun SearchScreen(
         if (result.library.isEmpty() && result.catalog.isEmpty()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.search_empty))
-                FilledTonalButton(onClick = { onAddLink(UrlInput.extract(query) ?: "") }) { Text(stringResource(R.string.search_add_link)) }
+                if (!LocalRestricted.current) FilledTonalButton(onClick = { onAddLink(UrlInput.extract(query) ?: "") }) { Text(stringResource(R.string.search_add_link)) }
             }
             return@Column
         }

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
+import java.io.File
 
 /** What the main process hands to the player. */
 data class PlayerRequest(
@@ -21,6 +22,12 @@ data class PlayerRequest(
     val reportEmail: String = "",
     /** Diagnose mode: log WebView events to DiagLog. */
     val diagnose: Boolean = false,
+    /** Parental mode: the game cannot open a browser or another app. */
+    val locked: Boolean = false,
+    /** With [locked]: the sign-in at truegames-id may still open a browser tab. */
+    val loginAllowed: Boolean = false,
+    /** Content of [PlayerContract.epochFile] at the start. If it changes, the parents changed the rules and the game ends. */
+    val epoch: String = "",
 )
 
 /** What the player reports back. Missing result (process killed) = KILLED, no time. */
@@ -43,6 +50,9 @@ class PlayerContract : ActivityResultContract<PlayerRequest, PlayerResult>() {
             .putExtra(EXTRA_READ_PROGRESS, input.readProgress)
             .putExtra(EXTRA_REPORT_EMAIL, input.reportEmail)
             .putExtra(EXTRA_DIAGNOSE, input.diagnose)
+            .putExtra(EXTRA_LOCKED, input.locked)
+            .putExtra(EXTRA_LOGIN_ALLOWED, input.loginAllowed)
+            .putExtra(EXTRA_EPOCH, input.epoch)
 
     override fun parseResult(resultCode: Int, intent: Intent?): PlayerResult {
         if (resultCode != Activity.RESULT_OK || intent == null) return PlayerResult(null, 0, EndReason.KILLED, null)
@@ -65,6 +75,13 @@ class PlayerContract : ActivityResultContract<PlayerRequest, PlayerResult>() {
         const val EXTRA_READ_PROGRESS = "readProgress"
         const val EXTRA_REPORT_EMAIL = "reportEmail"
         const val EXTRA_DIAGNOSE = "diagnose"
+        const val EXTRA_LOCKED = "locked"
+        const val EXTRA_LOGIN_ALLOWED = "loginAllowed"
+        const val EXTRA_EPOCH = "epoch"
+
+        /** Written by the main process, read by the player process. */
+        fun epochFile(context: Context) = File(context.filesDir, "parental/epoch")
+
         const val RESULT_ENTRY_ID = "entryId"
         const val RESULT_ACTIVE_MS = "activeMs"
         const val RESULT_END_REASON = "endReason"

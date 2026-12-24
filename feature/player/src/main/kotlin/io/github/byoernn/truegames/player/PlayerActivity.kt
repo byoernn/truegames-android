@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import android.view.textclassifier.TextClassifier
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.SslErrorHandler
@@ -82,6 +83,7 @@ class PlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         request = readRequest(intent) ?: run { finish(); return }
+        if (rulesChanged()) { finish(); return }
         diag = DiagLog.of(this, request.diagnose)
         authGate = AuthGate(AuthLink.catalogIdOf(request.entryId))
         guard = RequestGuard(request.allowedHosts, strict = AuthLink.catalogIdOf(request.entryId) != null)
@@ -110,7 +112,7 @@ class PlayerActivity : ComponentActivity() {
                 phase = phase,
                 slowLoad = slowLoad,
                 showHome = awayFromStart,
-                canReport = request.reportEmail.isNotBlank(),
+                canReport = request.reportEmail.isNotBlank() && !request.locked,
                 pendingExternal = pendingExternal,
                 reportOpen = reportOpen,
                 game = fullscreenHost,
@@ -124,7 +126,7 @@ class PlayerActivity : ComponentActivity() {
                 onQuit = { endSession() },
                 onCancelLoad = { endSession() },
                 onRetry = { reload() },
-                onOpenInBrowser = { openCustomTab(request.url) },
+                onOpenInBrowser = if (request.locked) null else ({ openCustomTab(request.url) }),
                 onConfirmExternal = { url -> pendingExternal = null; openExternal(url) },
                 onDismissExternal = { pendingExternal = null },
             )
@@ -160,6 +162,10 @@ class PlayerActivity : ComponentActivity() {
             setGeolocationEnabled(false)
             builtInZoomControls = false
             cacheMode = WebSettings.LOAD_DEFAULT
+            if (request.locked) {
+                // Marked text must not offer "Web search" or "Share": both leave the app.
+                disabledActionModeMenuItems = WebSettings.MENU_ITEM_SHARE or WebSettings.MENU_ITEM_WEB_SEARCH or WebSettings.MENU_ITEM_PROCESS_TEXT
+            }
             // Lets games recognise the TrueGames player, e.g. to start sign-in with app=1 (AuthLink).
             userAgentString = AuthLink.markUserAgent(userAgentString,
                 runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull())
@@ -167,6 +173,8 @@ class PlayerActivity : ComponentActivity() {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
             WebSettingsCompat.setSafeBrowsingEnabled(wv.settings, true)
         }
+        // No "Open" or "Call" for marked addresses and numbers either.
+        if (request.locked) wv.setTextClassifier(TextClassifier.NO_OP)
         CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false)
         // Passkeys (way B) only for entries that load truegames-id pages in the player themselves.
         // Other games get no access to the app's sign-in credentials.
@@ -207,8 +215,10 @@ class PlayerActivity : ComponentActivity() {
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
             val url = req.url.toString()
-            diag.line("nav", "${UrlPolicy.decide(url, request.allowedHosts)} ${if (req.isForMainFrame) "main" else "sub"} ${DiagLog.safeUrl(url)}")
-            return when (UrlPolicy.decide(url, request.allowedHosts)) {
+            val decision = if (request.locked) UrlPolicy.decideLocked(url, request.allowedHosts, request.loginAllowed)
+                else UrlPolicy.decide(url, request.allowedHosts)
+            diag.line("nav", "$decision ${if (req.isForMainFrame) "main" else "sub"} ${DiagLog.safeUrl(url)}")
+            return when (decision) {
                 UrlDecision.LOAD_IN_PLAYER -> false
                 UrlDecision.CUSTOM_TAB -> {
                     if (req.isForMainFrame) {
@@ -220,7 +230,10 @@ class PlayerActivity : ComponentActivity() {
                     true
                 }
                 UrlDecision.CONFIRM_EXTERNAL -> { pendingExternal = url; pause(); true }
-                UrlDecision.BLOCK -> true
+                UrlDecision.BLOCK -> {
+                    if (request.locked && req.isForMainFrame) Toast.makeText(this@PlayerActivity, R.string.player_locked, Toast.LENGTH_SHORT).show()
+                    true
+                }
             }
         }
 
@@ -489,6 +502,15 @@ class PlayerActivity : ComponentActivity() {
 
     // ---- Lifecycle ----
 
+    /** The parents switched the parental mode on or changed it since this game was started. */
+    private fun rulesChanged(): Boolean =
+        runCatching { PlayerContract.epochFile(this).readText() }.getOrDefault("") != request.epoch
+
+    override fun onStart() {
+        super.onStart()
+        if (!isFinishing && rulesChanged()) endSession()
+    }
+
     override fun onResume() {
         super.onResume()
         diag.line("app", "im Vordergrund, Phase ${machine.phase}")
@@ -558,6 +580,9 @@ class PlayerActivity : ComponentActivity() {
             readProgress = i.getBooleanExtra(PlayerContract.EXTRA_READ_PROGRESS, false),
             reportEmail = i.getStringExtra(PlayerContract.EXTRA_REPORT_EMAIL).orEmpty(),
             diagnose = i.getBooleanExtra(PlayerContract.EXTRA_DIAGNOSE, false),
+            locked = i.getBooleanExtra(PlayerContract.EXTRA_LOCKED, false),
+            loginAllowed = i.getBooleanExtra(PlayerContract.EXTRA_LOGIN_ALLOWED, false),
+            epoch = i.getStringExtra(PlayerContract.EXTRA_EPOCH).orEmpty(),
         )
     }
 

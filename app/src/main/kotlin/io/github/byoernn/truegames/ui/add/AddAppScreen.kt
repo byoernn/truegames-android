@@ -1,5 +1,7 @@
 package io.github.byoernn.truegames.ui.add
 
+import io.github.byoernn.truegames.data.parental.ParentalStore
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -87,6 +89,7 @@ object InstalledApps {
 class AddAppViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val library: LibraryRepository,
+    private val parental: ParentalStore,
 ) : ViewModel() {
     private val _apps = MutableStateFlow<List<InstalledApp>?>(null)
     val apps: StateFlow<List<InstalledApp>?> = _apps
@@ -103,6 +106,8 @@ class AddAppViewModel @Inject constructor(
     fun add(selected: Set<String>) = viewModelScope.launch {
         val list = _apps.value.orEmpty().filter { it.packageName in selected }.map { it.packageName to it.label }
         library.addApps(list)
+        val ids = library.entries.first().filter { it.packageName in selected }.map { it.id }
+        parental.allowNew(ids) // chosen by the parents; no effect while the parental mode is off
         _done.value = true
     }
 }

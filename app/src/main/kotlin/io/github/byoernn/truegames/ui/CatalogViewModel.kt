@@ -9,6 +9,9 @@ import io.github.byoernn.truegames.data.catalog.RefreshResult
 import io.github.byoernn.truegames.model.CatalogEntry
 import io.github.byoernn.truegames.model.DiscoverBuilder
 import io.github.byoernn.truegames.model.DiscoverContent
+import io.github.byoernn.truegames.data.parental.ParentalStore
+import io.github.byoernn.truegames.model.ParentalState
+import io.github.byoernn.truegames.parental.allows
 import io.github.byoernn.truegames.sync.Connectivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,10 +34,19 @@ data class CatalogUi(
     fun entry(id: String): CatalogEntry? = state.catalog.entries.firstOrNull { it.id == id && it.id !in state.config.blockedEntryIds }
 }
 
+/** The catalog as the child may see it; unchanged while the parental mode is off. */
+fun CatalogState.forChild(parental: ParentalState): CatalogState {
+    if (parental == ParentalState.Off) return this
+    val entries = catalog.entries.filter { parental.allows(it) }
+    val used = entries.flatMap { it.categories }.toSet()
+    return copy(catalog = catalog.copy(entries = entries, categories = catalog.categories.filter { it.id in used }))
+}
+
 @HiltViewModel
 class CatalogViewModel @Inject constructor(
     private val repository: CatalogRepository,
     connectivity: Connectivity,
+    parental: ParentalStore,
 ) : ViewModel() {
 
     private val category = MutableStateFlow<String?>(null)
@@ -43,7 +55,9 @@ class CatalogViewModel @Inject constructor(
 
     private fun lang() = if (Locale.getDefault().language == "en") "en" else "de"
 
-    private fun build(state: CatalogState, online: Boolean, cat: String?): CatalogUi {
+    private fun build(full: CatalogState, online: Boolean, cat: String?, parental: ParentalState): CatalogUi {
+        // Blocked games are gone for every screen, together with categories that would be empty without them.
+        val state = full.forChild(parental)
         val now = Instant.now()
         val lang = lang()
         return CatalogUi(
@@ -52,8 +66,8 @@ class CatalogViewModel @Inject constructor(
         )
     }
 
-    val ui: StateFlow<CatalogUi> = combine(repository.state, connectivity.online, category, ::build)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), build(repository.state.value, connectivity.isOnline(), null))
+    val ui: StateFlow<CatalogUi> = combine(repository.state, connectivity.online, category, parental.state, ::build)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), build(repository.state.value, connectivity.isOnline(), null, parental.state.value))
 
     private val _startUpdate = MutableStateFlow<Long?>(null)
     /** Catalog version loaded at this app start, for a short note; null when nothing changed. */

@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
@@ -28,7 +27,9 @@ import io.github.byoernn.truegames.library.LibrarySync
 import io.github.byoernn.truegames.sync.Connectivity
 import io.github.byoernn.truegames.model.CatalogEntry
 import io.github.byoernn.truegames.model.EntryStatus
-import io.github.byoernn.truegames.model.ParentalPolicy
+import io.github.byoernn.truegames.model.ParentalState
+import io.github.byoernn.truegames.parental.ExternalOpener
+import io.github.byoernn.truegames.parental.allows
 import io.github.byoernn.truegames.player.PlayerContract
 import io.github.byoernn.truegames.player.PlayerRequest
 import io.github.byoernn.truegames.player.PlayerResult
@@ -87,10 +88,10 @@ class LaunchActivity : ComponentActivity() {
         } else if (isLibraryId) {
             val stored = library.byId(raw)?.takeIf { !it.pendingRemoval }
             catalogEntry = stored?.catalogId?.let { id -> state.catalog.entries.firstOrNull { it.id == id } }
-            entry = stored?.takeIf { mayStart(it.id, catalogEntry) }
+            entry = stored?.takeIf { mayStart { p -> p.allows(it, catalogEntry?.ageRating?.usk) } }
         } else {
             catalogEntry = state.catalog.entries.firstOrNull { it.id == raw && it.status != EntryStatus.COMING_SOON }
-            entry = catalogEntry?.takeIf { it.id !in blocked && mayStart(LibraryRepository.catalogKey(it.id), it) }?.let { library.ensureCatalog(it, LibrarySync.lang()) }
+            entry = catalogEntry?.takeIf { it.id !in blocked && mayStart { p -> p.allows(it) } }?.let { library.ensureCatalog(it, LibrarySync.lang()) }
         }
 
         val blockedNow = entry == null || entry.state == LibraryState.BLOCKED || (entry.catalogId != null && entry.catalogId in blocked)
@@ -112,7 +113,7 @@ class LaunchActivity : ComponentActivity() {
                     readProgress = catalogEntry.truegamesProgress,
                     reportEmail = BuildConfig.REPORT_EMAIL,
                     diagnose = diagnose(),
-                ))
+                ).withParentalRules())
             }
             else -> startLink(entry)
         }
@@ -122,8 +123,14 @@ class LaunchActivity : ComponentActivity() {
      * Parental mode: every start passes here, also shortcuts and deep links. The child gets the same message as for
      * any other unavailable game, without a hint at the parental mode.
      */
-    private fun mayStart(libraryId: String, catalogEntry: CatalogEntry?): Boolean =
-        ParentalPolicy.allows(parental.state.value, libraryId, catalogEntry?.ageRating?.usk)
+    private fun mayStart(rule: (ParentalState) -> Boolean): Boolean = rule(parental.state.value)
+
+    /** The player keeps these rules; it ends when the epoch changes. */
+    private fun PlayerRequest.withParentalRules(): PlayerRequest {
+        val state = parental.state.value
+        return copy(locked = state != ParentalState.Off, loginAllowed = (state as? ParentalState.Active)?.settings?.allowLogin == true,
+            epoch = parental.epoch())
+    }
 
     private suspend fun startLink(entry: LibraryEntry) {
         val url = entry.url ?: return unavailable(R.string.launch_unavailable)
@@ -131,7 +138,7 @@ class LaunchActivity : ComponentActivity() {
             // Browser window: no play time, no clip (FR-6 AK).
             library.recordSession(entry.id, 0, "user", origin, SessionPrecision.NONE)
             try {
-                CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, url.toUri())
+                ExternalOpener.customTab(this, url.toUri())
             } catch (_: ActivityNotFoundException) {
                 toast(R.string.no_browser)
             }
@@ -149,7 +156,7 @@ class LaunchActivity : ComponentActivity() {
             readProgress = false, // own links never deliver data (spec 19.3)
             reportEmail = "",
             diagnose = diagnose(),
-        ))
+        ).withParentalRules())
     }
 
     private suspend fun startApp(entry: LibraryEntry, catalogEntry: CatalogEntry?) {
@@ -159,7 +166,7 @@ class LaunchActivity : ComponentActivity() {
             library.refreshInstalled { LibrarySync.isInstalled(this, it) }
             // Catalog titles: offer the Play Store; own apps: badge "Nicht installiert" (FR-5.6).
             val play = catalogEntry?.android?.playUrl
-            if (play != null) runCatching { startActivity(Intent(Intent.ACTION_VIEW, play.toUri())) } else toast(R.string.launch_not_installed)
+            if (play != null) runCatching { ExternalOpener.start(this, Intent(Intent.ACTION_VIEW, play.toUri())) } else toast(R.string.launch_not_installed)
             finish()
             return
         }

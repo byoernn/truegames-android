@@ -15,6 +15,7 @@
     <string name="player_crashed">Spiel abgestürzt.</string>
     <string name="player_download_blocked">Downloads sind im Player deaktiviert.</string>
     <string name="player_foreign_blocked">Fremde Seiten sind im Player gesperrt.</string>
+    <string name="player_locked">Das ist hier gerade nicht möglich.</string>
     <string name="player_no_app">Keine passende App gefunden.</string>
     <string name="player_auth_no_game">Anmeldung abgeschlossen, aber das Spiel ist nicht mehr offen. Starte das Spiel und melde dich dort erneut an.</string>
     <string name="player_external_title">TrueGames verlassen?</string>

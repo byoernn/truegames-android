@@ -74,7 +74,8 @@ fun PlayerScreen(
     onQuit: () -> Unit,
     onCancelLoad: () -> Unit,
     onRetry: () -> Unit,
-    onOpenInBrowser: () -> Unit,
+    /** null hides the button (parental mode). */
+    onOpenInBrowser: (() -> Unit)?,
     onConfirmExternal: (String) -> Unit,
     onDismissExternal: () -> Unit,
 ) {

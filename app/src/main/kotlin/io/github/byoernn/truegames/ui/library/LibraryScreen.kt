@@ -76,7 +76,9 @@ import io.github.byoernn.truegames.data.library.LibraryEntry
 import io.github.byoernn.truegames.data.library.LibraryState
 import io.github.byoernn.truegames.data.library.LibraryType
 import io.github.byoernn.truegames.library.Shortcuts
+import io.github.byoernn.truegames.parental.ExternalOpener
 import io.github.byoernn.truegames.ui.common.SmallBadge
+import io.github.byoernn.truegames.ui.parental.LocalRestricted
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -115,6 +117,7 @@ fun LibraryScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val restricted = LocalRestricted.current
     var addMenu by remember { mutableStateOf(false) }
     val removedText = stringResource(R.string.library_removed)
     val undoText = stringResource(R.string.undo)
@@ -126,7 +129,7 @@ fun LibraryScreen(
         onPin = { e -> scope.launch { if (Shortcuts.pin(context, e, ui.iconUrl(e))) actions.shortcutCreated() else snackbar.showSnackbar(pinFailed) } },
         onEdit = actions.edit,
         onPlayStore = { e ->
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=${e.packageName}".toUri())) }
+            runCatching { ExternalOpener.start(context, Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=${e.packageName}".toUri())) }
         },
         onRemove = { e ->
             onRemove(e)
@@ -151,7 +154,7 @@ fun LibraryScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            Box {
+            if (!restricted) Box {
                 FloatingActionButton(onClick = { addMenu = true }, containerColor = MaterialTheme.colorScheme.primary) { Icon(Icons.Filled.Add, stringResource(R.string.library_add)) }
                 DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.add_link)) }, onClick = { addMenu = false; actions.addLink() })
@@ -203,8 +206,10 @@ private fun EmptyLibrary(actions: LibraryActions, modifier: Modifier) {
         Text(stringResource(R.string.library_empty_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(stringResource(R.string.library_empty), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FilledTonalButton(onClick = actions.discover) { Text(stringResource(R.string.library_go_discover)) }
-        OutlinedButton(onClick = actions.addLink) { Text(stringResource(R.string.add_link)) }
-        OutlinedButton(onClick = actions.addApp) { Text(stringResource(R.string.add_app)) }
+        if (!LocalRestricted.current) {
+            OutlinedButton(onClick = actions.addLink) { Text(stringResource(R.string.add_link)) }
+            OutlinedButton(onClick = actions.addApp) { Text(stringResource(R.string.add_app)) }
+        }
     }
 }
 
@@ -357,11 +362,12 @@ private fun CardMenu(e: LibraryEntry, expanded: Boolean, onDismiss: () -> Unit, 
         if (Shortcuts.supported(context) && e.launchable) {
             DropdownMenuItem(text = { Text(stringResource(R.string.pin_shortcut)) }, onClick = { onDismiss(); a.onPin(e) })
         }
-        DropdownMenuItem(
+        val restricted = LocalRestricted.current
+        if (e.source == EntrySource.CATALOG || !restricted) DropdownMenuItem(
             text = { Text(stringResource(if (e.source == EntrySource.CATALOG) R.string.show_details else R.string.edit_entry)) },
             onClick = { onDismiss(); a.onDetail(e) },
         )
-        if (e.state == LibraryState.NOT_INSTALLED && e.packageName != null) {
+        if (e.state == LibraryState.NOT_INSTALLED && e.packageName != null && !restricted) {
             DropdownMenuItem(text = { Text(stringResource(R.string.search_play_store)) }, onClick = { onDismiss(); a.onPlayStore(e) })
         }
         DropdownMenuItem(text = { Text(stringResource(R.string.remove_entry)) }, onClick = { onDismiss(); a.onRemove(e) })

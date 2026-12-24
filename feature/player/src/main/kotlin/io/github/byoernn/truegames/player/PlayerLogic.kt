@@ -20,6 +20,14 @@ object UrlPolicy {
         }
     }
 
+    /** Parental mode: everything that would leave the player is blocked, except the sign-in if the parents allow it. */
+    fun decideLocked(url: String, allowedHosts: Collection<String>, loginAllowed: Boolean): UrlDecision =
+        when (val d = decide(url, allowedHosts)) {
+            UrlDecision.LOAD_IN_PLAYER -> d
+            UrlDecision.CUSTOM_TAB -> if (loginAllowed && AuthLink.isLoginStart(url)) d else UrlDecision.BLOCK
+            UrlDecision.CONFIRM_EXTERNAL, UrlDecision.BLOCK -> UrlDecision.BLOCK
+        }
+
     fun hostOf(url: String): String? = runCatching { URI(url).host?.lowercase() }.getOrNull()
 }
 
