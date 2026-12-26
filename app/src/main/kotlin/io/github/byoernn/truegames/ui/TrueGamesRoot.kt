@@ -18,6 +18,8 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.byoernn.truegames.model.ParentalState
 import io.github.byoernn.truegames.ui.parental.LocalRestricted
+import io.github.byoernn.truegames.ui.parental.LockOnLeave
 import io.github.byoernn.truegames.ui.parental.ParentalCard
 import io.github.byoernn.truegames.ui.parental.ParentalScreen
 import io.github.byoernn.truegames.ui.parental.ParentalViewModel
@@ -134,6 +137,11 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
             onSharedConsumed()
         }
     }
+    var stayOpen by remember { mutableStateOf(false) }
+    LockOnLeave(inside = current?.let { it == PARENTAL_ROUTE }, stayOpen) { lock ->
+        if (lock) parentalVm.actions.lock()
+        stayOpen = false
+    }
     // The parents' area was locked while a screen for adding or editing was open.
     LaunchedEffect(restricted, current) {
         if (restricted && current != null && PARENT_ROUTES.any { current.startsWith(it) }) nav.popBackStack()
@@ -146,7 +154,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
         topBar = {
             TopBands(diag = {
                 io.github.byoernn.truegames.ui.settings.DiagBanner()
-                if (parentalUi.state != ParentalState.Off && parentalUi.unlocked) UnlockedBanner(parentalVm.actions.lock)
+                if (parentalUi.state != ParentalState.Off && parentalUi.unlocked && current != PARENTAL_ROUTE) UnlockedBanner(parentalVm.actions.lock)
             }, update = update.takeIf { !restricted }, onLater = updateVm::dismiss, updateAction = { UpdateAction(updateVm, it) })
         },
         bottomBar = {
@@ -189,7 +197,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
                 val achievements by achVm.items.collectAsStateWithLifecycle()
                 val context = LocalContext.current
                 SettingsScreen(ui, refreshing, vm::refreshNow, data = {
-                    if (parentalVm.available) ParentalCard(parentalUi.state) { nav.navigate("parental") }
+                    if (parentalVm.available) ParentalCard(parentalUi.state) { nav.navigate(PARENTAL_ROUTE) }
                     AppAchievementsCard(achievements, PlayGames.available(context))
                     DataCard(dataVm)
                     io.github.byoernn.truegames.ui.settings.DiagnoseCard()
@@ -216,7 +224,9 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
                 val doc = LegalDoc.entries.firstOrNull { it.name == entry.arguments?.getString("doc") } ?: LegalDoc.IMPRINT
                 LegalScreen(doc, ui.lang, onBack = { nav.popBackStack() })
             }
-            composable("parental") { ParentalScreen(parentalUi, parentalVm.actions, onBack = { nav.popBackStack() }) }
+            composable(PARENTAL_ROUTE) {
+                ParentalScreen(parentalUi, parentalVm.actions, onBack = { nav.popBackStack() }, onStayOpen = { stayOpen = true; nav.popBackStack() })
+            }
             composable("add/app") {
                 val addVm: AddAppViewModel = hiltViewModel()
                 val apps by addVm.apps.collectAsStateWithLifecycle()
@@ -227,6 +237,8 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
         }
     } }
 }
+
+private const val PARENTAL_ROUTE = "parental"
 
 /** Screens only the parents may use while the parental mode is on. */
 private val PARENT_ROUTES = listOf("add/", "entry/")

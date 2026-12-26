@@ -21,6 +21,7 @@ import io.github.byoernn.truegames.ui.library.LibraryActions
 import io.github.byoernn.truegames.ui.library.LibraryScreen
 import io.github.byoernn.truegames.ui.library.LibraryUi
 import io.github.byoernn.truegames.ui.parental.LocalRestricted
+import io.github.byoernn.truegames.ui.parental.LockOnLeave
 import io.github.byoernn.truegames.ui.parental.ParentalActions
 import io.github.byoernn.truegames.ui.parental.ParentalError
 import io.github.byoernn.truegames.ui.parental.ParentalItem
@@ -94,6 +95,27 @@ class ParentalScreenTest {
         click(R.string.parental_change_pin)
         pin("482915"); pin("482915")
         see(R.string.parental_pin_changed); see(R.string.parental_level)
+    }
+
+    @Test fun leavingLocksUnlessKeptOpen() {
+        var inside by mutableStateOf<Boolean?>(null)
+        var stayOpen by mutableStateOf(false)
+        val left = mutableListOf<Boolean>()
+        rule.setContent { LockOnLeave(inside, stayOpen) { left += it; stayOpen = false } }
+        fun go(to: Boolean) { inside = to; rule.waitForIdle() }
+        go(false); assertThat(left).isEmpty()
+        go(true); assertThat(left).isEmpty()
+        go(false); assertThat(left).containsExactly(true)
+        go(true); stayOpen = true; go(false)
+        go(true); go(false) // the exception counts once
+        assertThat(left).containsExactly(true, false, true).inOrder()
+    }
+
+    @Test fun keepingOpenIsAnExplicitChoice() {
+        var kept = false
+        rule.setContent { ParentalScreen(ParentalUi(active, unlocked = true), ParentalActions(), {}, onStayOpen = { kept = true }) }
+        click(R.string.parental_stay_open)
+        assertThat(kept).isTrue()
     }
 
     @Test fun lockedAreaShowsNoGames() {

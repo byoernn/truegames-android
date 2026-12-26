@@ -257,7 +257,7 @@ Nur in der Variante `github` (`BuildConfig.PARENTAL_MODE`). Einrichten unter Ein
 - **Eltern-PIN:** 6 Ziffern, einfache Folgen sind verboten. Gespeichert ist nur ein PBKDF2-Hash.
 - **PIN-Eingabe:** Die letzte Ziffer schickt die PIN ab, ohne Knopf. Eine neue PIN braucht zwei Schritte: wählen, dann wiederholen. Einrichten, Ändern und Wiederherstellen nutzen dieselben Schritte (`PinEntry`, `NewPin`).
 - **Fehlversuche:** Ab dem 5. Fehler gilt eine Wartezeit von 30 s, dann 1, 5, 15 und 60 min. Sie zählt ab Systemstart, nicht nach der Uhr. Nach einem Neustart beginnt sie von vorn.
-- **Freischaltung:** 5 min, nur im Arbeitsspeicher. Sie endet, sobald die App in den Hintergrund geht. Jede Änderung braucht sie.
+- **Freischaltung:** 5 min, nur im Arbeitsspeicher. Sie endet, sobald die Person den Elternbereich verlässt (`LockOnLeave`) oder die App in den Hintergrund geht. Nur mit „Höchstens 5 Minuten offen lassen“ gilt sie in der ganzen App weiter, zum Beispiel für neue Links oder ein Update. Jede Änderung braucht sie.
 - **Wiederherstellungscode:** 12 Zeichen, einmal angezeigt, einmal nutzbar.
 - **Speicher:** `files/parental/parental.json`, nicht im Auto-Backup. Ist die Datei beschädigt, bleibt alles gesperrt.
 - **Grenze:** Wer die App-Daten löscht, schaltet den Elternmodus aus. Eine App kann das nicht verhindern.

@@ -3,6 +3,11 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.8.3
+
+- Der Elternbereich sperrt sich jetzt von selbst, sobald du ihn verlässt. Extra „Sperren“ zu tippen ist nicht mehr nötig.
+- Willst du danach Links hinzufügen, Daten importieren oder ein Update laden, tippe im Elternbereich auf „Höchstens 5 Minuten offen lassen“.
+
 ## 0.8.2
 
 - Eltern-PIN: Die 6. Ziffer entsperrt sofort. Der Knopf „Entsperren“ entfällt, die Tastatur öffnet sich von selbst.

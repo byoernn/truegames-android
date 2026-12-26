@@ -86,7 +86,21 @@ fun ParentalCard(state: ParentalState, onOpen: () -> Unit) {
     }
 }
 
-/** Band above all screens while the parents have unlocked the mode. */
+/**
+ * Leaving the parents' area locks it, whichever way: back, a tab, a link. Only [stayOpen] keeps the app unlocked,
+ * for adding links, imports or updates.
+ */
+@Composable
+internal fun LockOnLeave(inside: Boolean?, stayOpen: Boolean, onLeft: (lock: Boolean) -> Unit) {
+    var wasInside by remember { mutableStateOf(false) }
+    LaunchedEffect(inside) {
+        if (inside == null) return@LaunchedEffect // no screen yet
+        if (wasInside && !inside) onLeft(!stayOpen)
+        wasInside = inside
+    }
+}
+
+/** Band above the other screens while the parents keep the app unlocked. */
 @Composable
 fun UnlockedBanner(onLock: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.fillMaxWidth()) {
@@ -102,7 +116,7 @@ private enum class Page { MAIN, NEW_PIN, FORGOTTEN }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ParentalScreen(ui: ParentalUi, actions: ParentalActions, onBack: () -> Unit) {
+fun ParentalScreen(ui: ParentalUi, actions: ParentalActions, onBack: () -> Unit, onStayOpen: () -> Unit = {}) {
     LaunchedEffect(Unit) { actions.clearError() }
     // Switching on, unlocking and locking all lead back to the first step.
     var page by rememberSaveable(ui.state == ParentalState.Off, ui.unlocked) { mutableStateOf(Page.MAIN) }
@@ -130,7 +144,7 @@ fun ParentalScreen(ui: ParentalUi, actions: ParentalActions, onBack: () -> Unit)
                         !ui.unlocked && page == Page.FORGOTTEN -> Recover(ui, actions)
                         !ui.unlocked -> Unlock(ui, actions) { open(Page.FORGOTTEN) }
                         page == Page.NEW_PIN -> NewPin(ui, actions.changePin)
-                        else -> Manage(s.settings, ui, actions) { open(Page.NEW_PIN) }
+                        else -> Manage(s.settings, ui, actions, onStayOpen) { open(Page.NEW_PIN) }
                     }
                 }
             }
@@ -186,11 +200,14 @@ private fun Recover(ui: ParentalUi, actions: ParentalActions) {
 }
 
 @Composable
-private fun Manage(settings: ParentalSettings, ui: ParentalUi, actions: ParentalActions, onChangePin: () -> Unit) {
+private fun Manage(settings: ParentalSettings, ui: ParentalUi, actions: ParentalActions, onStayOpen: () -> Unit, onChangePin: () -> Unit) {
     var confirmOff by remember { mutableStateOf(false) }
     errorText(ui.error)?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
     if (ui.pinChanged) Text(stringResource(R.string.parental_pin_changed), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    Text(stringResource(R.string.parental_auto_lock), style = MaterialTheme.typography.bodyMedium)
+    OutlinedButton(onClick = onStayOpen, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.parental_stay_open)) }
+    HorizontalDivider()
     LevelChoice(settings.maxAge, ui.catalogMaxAge, actions.setMaxAge)
     HorizontalDivider()
     Heading(R.string.parental_games)

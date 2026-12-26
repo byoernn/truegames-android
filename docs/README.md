@@ -29,7 +29,8 @@ Verwandte Dokumente in anderen Repos:
   - Ein laufendes Spiel endet, wenn der Elternmodus inzwischen eingeschaltet wurde.
   - Querschläger und Käsekästchen online spielen, auch die Anmeldung mit eingeschaltetem Schalter.
   - Ein Spiel offline starten.
-- [ ] Update in der App (0.8.1) auf einem echten Gerät prüfen (Inhaber): laden, installieren, abbrechen und später „Installieren“ antippen. Prüfbar ab dem ersten Release nach 0.8.1.
+- [x] Update in der App (0.8.1): laden und installieren, auf dem Gerät bestätigt (26.12.2026).
+- [ ] Update in der App: Installation abbrechen und später „Installieren“ antippen (Inhaber).
 - [ ] Play-Store-Upload: `applicationId` endgültig festlegen, Upload-Schlüssel erzeugen, Store-Eintrag und Closed Test (Inhaber).
 - [ ] Nach Play App Signing den Fingerprint von `io.github.byoernn.truegames` bei `truegames-id` in `assetlinks.json` eintragen.
 - [ ] TalkBack-Durchlauf auf einem echten Gerät.

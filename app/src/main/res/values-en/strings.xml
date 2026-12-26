@@ -271,7 +271,9 @@
     <string name="parental_card_on">Switched on. Changes need the parents’ PIN.</string>
     <string name="parental_setup">Set up</string>
     <string name="parental_open">Open parents’ area</string>
-    <string name="parental_unlocked">Parents’ area unlocked</string>
+    <string name="parental_unlocked">TrueGames is unlocked</string>
+    <string name="parental_auto_lock">This area locks as soon as you leave it. To add links, import data or load an update afterwards, keep TrueGames open.</string>
+    <string name="parental_stay_open">Keep open for 5 minutes at most</string>
     <string name="parental_lock">Lock</string>
     <string name="parental_needs_pin">This needs the parents’ PIN.</string>
     <string name="parental_intro">In parental mode TrueGames shows only allowed games. Blocked games are invisible. Neither the games nor the app lead to the browser. Only you can add links, apps and imports with your PIN.</string>
@@ -289,7 +291,7 @@
     <string name="parental_pin_simple">Too simple. Choose different digits.</string>
     <string name="parental_pin_differs">The PINs are different. Enter it again.</string>
     <string name="parental_limits">Limits: clearing the app data or reinstalling the app switches the parental mode off. The library is lost as well. TrueGames does not block other browsers and apps on the device. Use the parental controls of the device for that, for example Google Family Link.</string>
-    <string name="parental_unlock_text">The parents’ area stays open for 5 minutes at most and closes as soon as you leave the app.</string>
+    <string name="parental_unlock_text">The parents’ area locks again as soon as you leave it.</string>
     <string name="parental_forgotten">Forgot the PIN?</string>
     <string name="parental_recover_text">Enter the recovery code you wrote down during setup. Then you choose a new PIN.</string>
     <string name="parental_code">Recovery code</string>

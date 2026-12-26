@@ -272,7 +272,9 @@
     <string name="parental_card_on">Eingeschaltet. Änderungen brauchen die Eltern-PIN.</string>
     <string name="parental_setup">Einrichten</string>
     <string name="parental_open">Elternbereich öffnen</string>
-    <string name="parental_unlocked">Elternbereich entsperrt</string>
+    <string name="parental_unlocked">TrueGames ist entsperrt</string>
+    <string name="parental_auto_lock">Dieser Bereich sperrt sich, sobald du ihn verlässt. Willst du danach Links hinzufügen, Daten importieren oder ein Update laden, lass TrueGames offen.</string>
+    <string name="parental_stay_open">Höchstens 5 Minuten offen lassen</string>
     <string name="parental_lock">Sperren</string>
     <string name="parental_needs_pin">Dafür braucht es die Eltern-PIN.</string>
     <string name="parental_intro">Im Elternmodus zeigt TrueGames nur erlaubte Spiele. Gesperrte Spiele sind unsichtbar. Aus Spielen und aus der App führt kein Weg in den Browser. Links, Apps und Importe fügst nur du mit deiner PIN hinzu.</string>
@@ -290,7 +292,7 @@
     <string name="parental_pin_simple">Zu einfach. Wähle eine andere Folge.</string>
     <string name="parental_pin_differs">Die PINs sind verschieden. Wiederhole die Eingabe.</string>
     <string name="parental_limits">Grenzen: Wer die App-Daten löscht oder die App neu installiert, schaltet den Elternmodus aus. Dabei geht auch die Bibliothek verloren. Andere Browser und Apps auf dem Gerät sperrt TrueGames nicht. Nutze dafür zusätzlich die Kindersicherung des Geräts, zum Beispiel Google Family Link.</string>
-    <string name="parental_unlock_text">Der Elternbereich bleibt höchstens 5 Minuten offen und schließt sich, sobald du die App verlässt.</string>
+    <string name="parental_unlock_text">Der Elternbereich sperrt sich wieder, sobald du ihn verlässt.</string>
     <string name="parental_forgotten">PIN vergessen?</string>
     <string name="parental_recover_text">Gib den Wiederherstellungscode ein, den du beim Einrichten notiert hast. Danach wählst du eine neue PIN.</string>
     <string name="parental_code">Wiederherstellungscode</string>
