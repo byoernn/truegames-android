@@ -191,6 +191,9 @@ class ScreenshotTest {
         ), {}, {})
     }
     @Test fun parentalSetup() = shot("parental-setup") { ParentalScreen(ParentalUi(catalogMaxAge = 12), ParentalActions(), {}) }
+    @Test fun parentalUnlock() = shot("parental-unlock") {
+        ParentalScreen(ParentalUi(ParentalState.Active(ParentalSettings(6)), error = io.github.byoernn.truegames.ui.parental.ParentalError.Wrong), ParentalActions(), {})
+    }
     @Test fun parentalManage() = shot("parental-manage") {
         val games = ui().state.catalog.entries.map { ParentalItem("cat-${it.id}", it.title.get("de"), it.ageRating.usk, it.ageRating.usk <= 6) }
         ParentalScreen(ParentalUi(ParentalState.Active(ParentalSettings(6)), unlocked = true, items = games, catalogMaxAge = 12), ParentalActions(), {})

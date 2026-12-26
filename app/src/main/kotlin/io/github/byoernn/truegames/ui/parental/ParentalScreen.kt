@@ -1,16 +1,24 @@
 package io.github.byoernn.truegames.ui.parental
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,6 +30,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -34,20 +43,30 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.byoernn.truegames.R
 import io.github.byoernn.truegames.data.parental.ParentalPin
@@ -78,20 +97,42 @@ fun UnlockedBanner(onLock: () -> Unit) {
     }
 }
 
+/** Steps inside the screen. Back leads to [MAIN] first, then out. */
+private enum class Page { MAIN, NEW_PIN, FORGOTTEN }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ParentalScreen(ui: ParentalUi, actions: ParentalActions, onBack: () -> Unit) {
     LaunchedEffect(Unit) { actions.clearError() }
+    // Switching on, unlocking and locking all lead back to the first step.
+    var page by rememberSaveable(ui.state == ParentalState.Off, ui.unlocked) { mutableStateOf(Page.MAIN) }
+    var age by rememberSaveable { mutableIntStateOf(0) }
+    val open: (Page) -> Unit = { actions.clearError(); page = it }
+    LaunchedEffect(ui.pinChanged) { if (ui.pinChanged) page = Page.MAIN }
+    BackHandler(enabled = page != Page.MAIN) { open(Page.MAIN) }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(stringResource(R.string.parental_title)) },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+            navigationIcon = {
+                IconButton(onClick = { if (page == Page.MAIN) onBack() else open(Page.MAIN) }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                }
+            },
         )
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            when (val s = ui.state) {
-                ParentalState.Off -> Setup(ui, actions)
-                ParentalState.Damaged -> Text(stringResource(R.string.parental_damaged), style = MaterialTheme.typography.bodyLarge)
-                is ParentalState.Active -> if (ui.unlocked) Manage(s.settings, ui, actions) else Unlock(ui, actions)
+        key(page) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                when (val s = ui.state) {
+                    ParentalState.Off ->
+                        if (page == Page.NEW_PIN) NewPin(ui) { actions.enable(it, age) }
+                        else Setup(age, ui.catalogMaxAge, { age = it }) { open(Page.NEW_PIN) }
+                    ParentalState.Damaged -> Text(stringResource(R.string.parental_damaged), style = MaterialTheme.typography.bodyLarge)
+                    is ParentalState.Active -> when {
+                        !ui.unlocked && page == Page.FORGOTTEN -> Recover(ui, actions)
+                        !ui.unlocked -> Unlock(ui, actions) { open(Page.FORGOTTEN) }
+                        page == Page.NEW_PIN -> NewPin(ui, actions.changePin)
+                        else -> Manage(s.settings, ui, actions) { open(Page.NEW_PIN) }
+                    }
+                }
             }
         }
     }
@@ -111,43 +152,45 @@ fun ParentalScreen(ui: ParentalUi, actions: ParentalActions, onBack: () -> Unit)
 }
 
 @Composable
-private fun Setup(ui: ParentalUi, actions: ParentalActions) {
-    var age by remember { mutableIntStateOf(0) }
+private fun Setup(age: Int, catalogMaxAge: Int, onAge: (Int) -> Unit, onNext: () -> Unit) {
     Text(stringResource(R.string.parental_intro), style = MaterialTheme.typography.bodyMedium)
-    LevelChoice(age, ui.catalogMaxAge) { age = it }
-    Heading(R.string.parental_pin)
-    Text(stringResource(R.string.parental_pin_hint), style = MaterialTheme.typography.bodyMedium)
-    NewPin(R.string.parental_enable, !ui.busy) { actions.enable(it, age) }
-    ErrorText(ui.error)
+    LevelChoice(age, catalogMaxAge, onAge)
+    WideButton(R.string.parental_next, onClick = onNext)
     Text(stringResource(R.string.parental_limits), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun Unlock(ui: ParentalUi, actions: ParentalActions) {
-    var pin by remember { mutableStateOf("") }
-    var forgotten by remember { mutableStateOf(false) }
-    if (!forgotten) {
-        Text(stringResource(R.string.parental_unlock_text), style = MaterialTheme.typography.bodyMedium)
-        PinField(pin, R.string.parental_pin) { pin = it }
-        ErrorText(ui.error)
-        Button(enabled = !ui.busy && pin.length == ParentalPin.LENGTH, onClick = { actions.unlock(pin); pin = "" },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.parental_unlock)) }
-        TextButton(onClick = { forgotten = true; pin = ""; actions.clearError() }) { Text(stringResource(R.string.parental_forgotten)) }
+private fun Unlock(ui: ParentalUi, actions: ParentalActions, onForgotten: () -> Unit) {
+    PinEntry(R.string.parental_unlock_title, stringResource(R.string.parental_unlock_text), errorText(ui.error), ui.busy, actions.unlock)
+    TextButton(onClick = onForgotten) { Text(stringResource(R.string.parental_forgotten)) }
+}
+
+/** Recovery code first, then the new PIN. The store checks both together, so a wrong code leads back to the code. */
+@Composable
+private fun Recover(ui: ParentalUi, actions: ParentalActions) {
+    var code by remember { mutableStateOf("") }
+    var codeDone by remember { mutableStateOf(false) }
+    LaunchedEffect(ui.error) { if (ui.error != null) codeDone = false }
+    if (codeDone) {
+        NewPin(ui) { actions.recover(code, it) }
     } else {
-        var code by remember { mutableStateOf("") }
+        val next = { if (code.isNotBlank()) { actions.clearError(); codeDone = true } }
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focus.requestFocus() }
         Text(stringResource(R.string.parental_recover_text), style = MaterialTheme.typography.bodyMedium)
-        OutlinedTextField(value = code, onValueChange = { code = it.take(20) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.parental_code)) })
-        NewPin(R.string.parental_recover, !ui.busy && code.isNotBlank()) { actions.recover(code, it) }
-        ErrorText(ui.error)
-        TextButton(onClick = { forgotten = false; actions.clearError() }) { Text(stringResource(R.string.back)) }
+        OutlinedTextField(value = code, onValueChange = { code = it.take(20) }, singleLine = true, modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            label = { Text(stringResource(R.string.parental_code)) }, isError = ui.error != null, supportingText = errorText(ui.error)?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onNext = { next() }))
+        WideButton(R.string.parental_next, enabled = code.isNotBlank(), onClick = next)
     }
 }
 
 @Composable
-private fun Manage(settings: ParentalSettings, ui: ParentalUi, actions: ParentalActions) {
+private fun Manage(settings: ParentalSettings, ui: ParentalUi, actions: ParentalActions, onChangePin: () -> Unit) {
     var confirmOff by remember { mutableStateOf(false) }
-    ErrorText(ui.error)
+    errorText(ui.error)?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+    if (ui.pinChanged) Text(stringResource(R.string.parental_pin_changed), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     LevelChoice(settings.maxAge, ui.catalogMaxAge, actions.setMaxAge)
     HorizontalDivider()
     Heading(R.string.parental_games)
@@ -162,10 +205,7 @@ private fun Manage(settings: ParentalSettings, ui: ParentalUi, actions: Parental
     HorizontalDivider()
     SwitchRow(stringResource(R.string.parental_login), stringResource(R.string.parental_login_hint), settings.allowLogin, true, actions.setAllowLogin)
     HorizontalDivider()
-    Heading(R.string.parental_change_pin)
-    NewPin(R.string.parental_change_pin, !ui.busy, actions.changePin)
-    if (ui.pinChanged) Text(stringResource(R.string.parental_pin_changed), style = MaterialTheme.typography.bodyMedium)
-    HorizontalDivider()
+    OutlinedButton(onClick = onChangePin, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.parental_change_pin)) }
     OutlinedButton(onClick = { confirmOff = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.parental_disable)) }
     if (confirmOff) {
         AlertDialog(
@@ -223,40 +263,77 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, enabled
     }
 }
 
-/** PIN twice. The button works only if both match and the PIN is not too simple. */
+/** Choose, then repeat, like the PIN setup of the phone. Each step ends with the last digit; equal PINs are saved at once. */
 @Composable
-private fun NewPin(button: Int, enabled: Boolean, onPin: (String) -> Unit) {
-    var pin by remember { mutableStateOf("") }
-    var again by remember { mutableStateOf("") }
-    val simple = ParentalPin.check(pin) == ParentalPin.Problem.TOO_SIMPLE
-    val differs = again.length == ParentalPin.LENGTH && again != pin
-    PinField(pin, R.string.parental_pin_new, if (simple) R.string.parental_pin_simple else null) { pin = it }
-    PinField(again, R.string.parental_pin_again, if (differs) R.string.parental_pin_differs else null) { again = it }
-    Button(enabled = enabled && ParentalPin.check(pin) == null && pin == again, onClick = { onPin(pin); pin = ""; again = "" },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("new_pin_button")) { Text(stringResource(button)) }
-}
-
-@Composable
-private fun PinField(value: String, label: Int, error: Int? = null, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value, onValueChange = { v -> onChange(v.filter { it in '0'..'9' }.take(ParentalPin.LENGTH)) },
-        singleLine = true, label = { Text(stringResource(label)) }, isError = error != null,
-        supportingText = error?.let { { Text(stringResource(it)) } },
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun ErrorText(error: ParentalError?) {
-    val text = when (error) {
-        null -> return
-        ParentalError.Wrong -> stringResource(R.string.parental_wrong)
-        is ParentalError.Wait -> stringResource(R.string.parental_wait, waitText(error.ms))
-        ParentalError.Storage -> stringResource(R.string.parental_storage)
+private fun NewPin(ui: ParentalUi, onPin: (String) -> Unit) {
+    var first by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(ui.error) { if (ui.error != null) first = null }
+    val chosen = first
+    PinEntry(
+        title = if (chosen == null) R.string.parental_pin_new else R.string.parental_pin_again,
+        text = stringResource(if (chosen == null) R.string.parental_pin_hint else R.string.parental_pin_again_hint),
+        error = problem?.let { stringResource(it) } ?: errorText(ui.error),
+        busy = ui.busy,
+    ) { pin ->
+        problem = null
+        when {
+            chosen == null -> if (ParentalPin.check(pin) == null) first = pin else problem = R.string.parental_pin_simple
+            pin == chosen -> onPin(pin)
+            else -> problem = R.string.parental_pin_differs
+        }
     }
-    Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+    if (chosen != null) TextButton(enabled = !ui.busy, onClick = { first = null; problem = null }) { Text(stringResource(R.string.parental_pin_other)) }
+}
+
+/** One PIN on its own: the keyboard opens at once, and the last digit submits. No button needed. */
+@Composable
+private fun PinEntry(title: Int, text: String, error: String?, busy: Boolean, onComplete: (String) -> Unit) {
+    var pin by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val label = stringResource(title)
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Heading(title)
+    Text(text, style = MaterialTheme.typography.bodyMedium)
+    BasicTextField(
+        value = pin,
+        onValueChange = { v ->
+            val digits = v.filter { it in '0'..'9' }.take(ParentalPin.LENGTH)
+            if (busy || digits == pin) return@BasicTextField
+            if (digits.length == ParentalPin.LENGTH) { pin = ""; onComplete(digits) } else pin = digits
+        },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = {}), // keeps the keyboard open while digits are missing
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("pin").semantics { contentDescription = label },
+        decorationBox = { PinDots(pin.length, error != null) }, // the digits themselves are never drawn
+    )
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive })
+}
+
+@Composable
+private fun PinDots(filled: Int, error: Boolean) {
+    val color = if (error && filled == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        repeat(ParentalPin.LENGTH) { i ->
+            Box(Modifier.size(18.dp).border(2.dp, color, CircleShape).background(if (i < filled) color else Color.Transparent, CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun WideButton(text: Int, enabled: Boolean = true, onClick: () -> Unit) =
+    Button(enabled = enabled, onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(text)) }
+
+@Composable
+private fun errorText(error: ParentalError?): String? = when (error) {
+    null -> null
+    ParentalError.Wrong -> stringResource(R.string.parental_wrong)
+    is ParentalError.Wait -> stringResource(R.string.parental_wait, waitText(error.ms))
+    ParentalError.Storage -> stringResource(R.string.parental_storage)
 }
 
 /** 30 s → "0:30", 15 min → "15:00". Rounded up, so the attempt after it works. */

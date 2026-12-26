@@ -3,6 +3,12 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.8.2
+
+- Eltern-PIN: Die 6. Ziffer entsperrt sofort. Der Knopf „Entsperren“ entfällt, die Tastatur öffnet sich von selbst.
+- Der Elternmodus wird jetzt Schritt für Schritt eingerichtet: Alter wählen, PIN wählen, PIN wiederholen. Sind beide PINs gleich, ist er sofort eingeschaltet. Sind sie verschieden, sagt die App das gleich.
+- „PIN ändern“ und „PIN vergessen“ laufen genauso.
+
 ## 0.8.1
 
 - Updates (nur in dieser Version von GitHub): Die App lädt die neue Version jetzt selbst herunter, prüft sie und öffnet danach die Installation. Der Umweg über den Browser entfällt.
