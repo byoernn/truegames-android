@@ -234,9 +234,13 @@
     <string name="catalog_updated_on_start">Katalog aktualisiert</string>
     <string name="update_later">Später</string>
     <string name="update_download">Herunterladen</string>
-    <string name="update_download_version">%1$s herunterladen</string>
+    <string name="update_loading">Lädt … %1$d %%</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_retry">Nochmal laden</string>
+    <string name="update_browser">Im Browser laden</string>
+    <string name="update_download_failed">Der Download hat nicht geklappt. Versuche es noch einmal oder lade die Datei im Browser.</string>
     <string name="update_title">Updates</string>
-    <string name="update_info">Diese Version stammt von GitHub. Bei jedem Start schaut die App dort nach einer neuen Version, höchstens alle 15 Minuten. Gibt es eine, zeigt sie ein Band und einen roten Punkt bei „Einstellungen“. Die APK lädst du dann im Browser herunter und installierst sie selbst; Obtainium kann das auch automatisch.</string>
+    <string name="update_info">Diese Version stammt von GitHub. Bei jedem Start schaut die App dort nach einer neuen Version, höchstens alle 15 Minuten. Gibt es eine, zeigt sie ein Band und einen roten Punkt bei „Einstellungen“. Tippst du auf „Herunterladen“, lädt die App die Datei selbst und prüft sie. Danach fragt Android, ob du sie installieren willst. Obtainium kann das auch automatisch.</string>
     <string name="update_check">Jetzt prüfen</string>
     <string name="update_none">Du hast die neueste Version.</string>
     <string name="update_failed">GitHub ist gerade nicht erreichbar.</string>

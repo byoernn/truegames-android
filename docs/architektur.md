@@ -66,6 +66,7 @@ Die verbindliche Anforderung ist das Anforderungskonzept v3.2 (`anforderungen_v3
 | `truegames-id` | Custom Tab, App-Link `/app/callback`, Passkeys | beide |
 | `truegames-diag` | `POST /v1/logs`, OTLP/HTTP JSON | App sendet |
 | `api.github.com` | `releases/latest`, nur Variante `github` | App liest |
+| `github.com` | APK des Releases, nur Variante `github`, nur auf Knopfdruck | App liest |
 | Android | Launcher-Intents, Shortcuts, Teilen-Intent, Datei-Dialoge | beide |
 
 Nicht Teil der App: Spielserver, Konten, Spielstände der Spiele. Konten verwaltet `truegames-id`. Spielstände liegen im Speicher des jeweiligen Spiels.
@@ -105,6 +106,7 @@ Nicht Teil der App: Spielserver, Konten, Spielstände der Spiele. Konten verwalt
 | `ParentalViewModel`, `ParentalScreen` | `:app` | Einrichten, Entsperren und Elternbereich |
 | `ExternalOpener` | `:app` | Einziger Weg aus den Bildschirmen in den Browser oder eine andere App |
 | `UpdateChecker` | `:app` | Fragt GitHub nach einer neuen Version, nur Variante `github` |
+| `UpdateInstaller` | `:app` | Lädt die APK in den Cache, prüft Größe und SHA-256, öffnet den Installationsdialog von Android, nur Variante `github` |
 | `DiagSettings` | `:app` | Diagnose ein und aus, Lauf-ID, Export, Senden an `truegames-diag` |
 | `LaunchActivity` | `:app` | Startet ein Spiel aus Katalog, Bibliothek, Shortcut oder Deep Link |
 | `PlayerActivity` | `:feature:player` | WebView, Menü, Zeitmessung, Fortschritt, `window.TrueGames` |
@@ -121,6 +123,8 @@ Nicht Teil der App: Spielserver, Konten, Spielstände der Spiele. Konten verwalt
 3. Wenn ein neuer Katalog mit gültiger Signatur kommt, zeigt die App kurz „Katalog aktualisiert“.
 4. In der Variante `github` fragt `UpdateChecker` bei `api.github.com` nach, höchstens alle 15 min.
 5. Wenn es eine neue Version gibt, zeigt die App ein Band und einen roten Punkt am Reiter „Einstellungen“.
+6. Tippt die Person „Herunterladen“, lädt `UpdateInstaller` die APK und prüft sie gegen die SHA-256 aus der Antwort von GitHub. Danach öffnet die App den Installationsdialog von Android. Liegt eine geprüfte APK schon bereit, zeigt die App gleich „Installieren“.
+7. Schlägt der Download fehl, bietet die App einen neuen Versuch an, in den Einstellungen auch den Weg über den Browser.
 
 Ein Hintergrundauftrag von WorkManager lädt den Katalog zusätzlich einmal am Tag.
 
@@ -275,6 +279,7 @@ Nur in der Variante `github` (`BuildConfig.PARENTAL_MODE`). Einrichten unter Ein
 | A12 | 24.12.2026 | PIN-Hash ohne Android Keystore | Wer die Datei lesen kann, kann sie auch löschen. Ein Fehler im Keystore würde Eltern aussperren. | Hash an einen Keystore-Schlüssel binden |
 | A13 | 24.12.2026 | Gesperrte Spiele ganz ausblenden, ohne Hinweis | Darin liegt der Schutz des Kindes (Inhaber). | Schloss-Symbol; Anzahl gesperrter Spiele |
 | A14 | 24.12.2026 | Anmeldung in Spielen im Elternmodus standardmäßig gesperrt | Der Custom Tab ist ein voller Browser. | Anmeldung immer erlauben |
+| A15 | 26.12.2026 | Die App lädt ihr Update selbst (Variante `github`, Recht `REQUEST_INSTALL_PACKAGES`) | In Ecosia blieb der Download bei 100 % stehen. Android lässt die App den Download-Ordner des Browsers nicht lesen. | Download im Browser; Zugriff auf alle Dateien |
 
 ## 10. Qualitätsanforderungen
 
@@ -288,6 +293,7 @@ Nur in der Variante `github` (`BuildConfig.PARENTAL_MODE`). Einrichten unter Ein
 | Ein neuer Knopf öffnet den Browser an `ExternalOpener` vorbei. Der Test schlägt fehl. | `ExternalLinksTest` |
 | Ein gesperrtes Spiel fehlt im Katalog der Bildschirme. | `ParentalFilterTest`, `ParentalScreenTest` |
 | Ein Rücksprung von `truegames-id` gehört zu einem anderen Spiel. Der Player lehnt ihn ab. | `AuthLinkTest` |
+| Der Download des Updates ist unvollständig oder verändert. Die App bietet ihn nicht zur Installation an. | `UpdateInstallerTest` |
 | Ein Spiel will eine APK speichern. Die App lehnt ab. | `GameFilesTest` |
 | Die WebView misst ihre Größe nach dem Inhalt. Das Spiel bleibt trotzdem sichtbar. | `PlayerLayoutTest` |
 | Ecosia ist Standardbrowser, Chrome installiert. Die Anmeldung öffnet Chrome. | `PasskeyBrowserTest` |

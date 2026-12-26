@@ -3,6 +3,11 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.8.1
+
+- Updates (nur in dieser Version von GitHub): Die App lädt die neue Version jetzt selbst herunter, prüft sie und öffnet danach die Installation. Der Umweg über den Browser entfällt.
+- Ist die neue Version schon geladen, zeigt die App gleich „Installieren“. Beim ersten Mal fragt Android, ob TrueGames Apps installieren darf.
+
 ## 0.8.0
 
 - Elternmodus (nur in dieser Version von GitHub): Unter Einstellungen → Elternmodus wählst du eine Altersstufe (USK 0, 6, 12 oder 16) und eine Eltern-PIN mit 6 Ziffern. Die App zeigt deinem Kind danach nur erlaubte Spiele. Gesperrte Spiele sind unsichtbar und starten auch nicht über Verknüpfungen.

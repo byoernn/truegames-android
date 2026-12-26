@@ -75,6 +75,9 @@ import io.github.byoernn.truegames.ui.legal.LegalScreen
 import io.github.byoernn.truegames.ui.settings.DataViewModel
 import io.github.byoernn.truegames.ui.settings.SettingsScreen
 import io.github.byoernn.truegames.update.UpdateBanner
+import io.github.byoernn.truegames.update.AvailableUpdate
+import io.github.byoernn.truegames.update.InstallWhenDownloaded
+import io.github.byoernn.truegames.update.UpdateAction
 import io.github.byoernn.truegames.update.UpdateCard
 import io.github.byoernn.truegames.update.UpdateViewModel
 
@@ -108,6 +111,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
     val updateVm: UpdateViewModel = hiltViewModel()
     val update by updateVm.available.collectAsStateWithLifecycle()
     val latestUpdate by updateVm.latest.collectAsStateWithLifecycle()
+    InstallWhenDownloaded(updateVm)
     val startUpdate by vm.startUpdate.collectAsStateWithLifecycle()
     val parentalVm: ParentalViewModel = hiltViewModel()
     val parentalUi by parentalVm.ui.collectAsStateWithLifecycle()
@@ -143,7 +147,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
             TopBands(diag = {
                 io.github.byoernn.truegames.ui.settings.DiagBanner()
                 if (parentalUi.state != ParentalState.Off && parentalUi.unlocked) UnlockedBanner(parentalVm.actions.lock)
-            }, update = update.takeIf { !restricted }, onLater = updateVm::dismiss)
+            }, update = update.takeIf { !restricted }, onLater = updateVm::dismiss, updateAction = { UpdateAction(updateVm, it) })
         },
         bottomBar = {
             NavigationBar {
@@ -229,10 +233,15 @@ private val PARENT_ROUTES = listOf("add/", "entry/")
 
 /** Diagnose and update banners above all screens. Keeps the status bar free (edge-to-edge since Android 15). */
 @Composable
-internal fun TopBands(diag: @Composable () -> Unit, update: io.github.byoernn.truegames.update.AvailableUpdate?, onLater: () -> Unit) {
+internal fun TopBands(
+    diag: @Composable () -> Unit,
+    update: AvailableUpdate?,
+    onLater: () -> Unit,
+    updateAction: @Composable (AvailableUpdate) -> Unit,
+) {
     Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
         diag()
-        update?.let { UpdateBanner(it, onLater) }
+        update?.let { UpdateBanner(it, onLater) { updateAction(it) } }
     }
 }
 

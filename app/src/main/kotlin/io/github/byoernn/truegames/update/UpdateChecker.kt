@@ -13,11 +13,25 @@ import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** A newer stable release on GitHub. [download] is the APK, or the release page if it has none. */
-data class AvailableUpdate(val version: String, val download: String, val page: String, val notes: String)
+/**
+ * A newer stable release on GitHub. [download] is the APK, or the release page if it has none.
+ * [sha256] and [size] come from GitHub's answer; without them the app cannot check the file itself.
+ */
+data class AvailableUpdate(
+    val version: String,
+    val download: String,
+    val page: String,
+    val notes: String,
+    val sha256: String? = null,
+    val size: Long = 0,
+) {
+    /** The app can download and check the APK itself; otherwise the browser takes over. */
+    val installable: Boolean get() = sha256 != null && size > 0 && download != page
+}
 
 /** Pure parts of the update check, unit-tested. */
 object UpdateLogic {
+    private val sha256 = Regex("""^sha256:([0-9a-f]{64})$""")
     private val semver = Regex("""^v?(\d+)\.(\d+)\.(\d+)$""")
 
     /** x.y.z of a version name, ignoring suffixes such as "-beta" or "-debug"; null if it has none. */
@@ -40,19 +54,26 @@ object UpdateLogic {
         val page = o.optString("html_url").takeIf { it.startsWith("https://github.com/") } ?: return null
         val assets = o.optJSONArray("assets")
         var apk: String? = null
+        var digest: String? = null
+        var size = 0L
         if (assets != null) for (i in 0 until assets.length()) {
             val a = assets.getJSONObject(i)
             val url = a.optString("browser_download_url")
-            if (a.optString("name").endsWith(".apk") && url.startsWith("https://github.com/")) { apk = url; break }
+            if (a.optString("name").endsWith(".apk") && url.startsWith("https://github.com/")) {
+                apk = url
+                digest = sha256.find(a.optString("digest"))?.groupValues?.get(1)
+                size = a.optLong("size")
+                break
+            }
         }
-        return AvailableUpdate(tag.trimStart('v'), apk ?: page, page, o.optString("body").take(2000))
+        return AvailableUpdate(tag.trimStart('v'), apk ?: page, page, o.optString("body").take(2000), digest, size)
     }
 }
 
 /**
  * GitHub build only (BuildConfig.UPDATE_REPO set): asks api.github.com at every app start whether a newer
  * release exists, at most once per [MIN_INTERVAL_MS] (GitHub allows 60 requests per hour without login).
- * It never installs anything; the user downloads the APK in the browser.
+ * It only looks; [UpdateInstaller] downloads the APK when the user asks for it.
  */
 @Singleton
 class UpdateChecker @Inject constructor(

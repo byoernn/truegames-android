@@ -65,7 +65,7 @@ android {
         create("github") {
             dimension = "dist"
             applicationIdSuffix = ".github"
-            // Daily check of GitHub's latest release; the APK is only offered as a browser download.
+            // Daily check of GitHub's latest release; the app downloads the APK and opens Android's installer.
             buildConfigField("String", "UPDATE_REPO", "\"byoernn/truegames-android\"")
             buildConfigField("boolean", "PARENTAL_MODE", "true")
         }

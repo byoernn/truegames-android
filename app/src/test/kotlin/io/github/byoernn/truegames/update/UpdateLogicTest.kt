@@ -45,4 +45,15 @@ class UpdateLogicTest {
         val foreign = UpdateLogic.parse(release("v0.3.0", "TrueGames.apk" to "https://evil.example/TrueGames.apk"), "0.2.0")!!
         assertThat(foreign.download).isEqualTo(foreign.page)
     }
+
+    @Test fun reads_checksum_and_size_for_the_download_in_the_app() {
+        val sha = "a".repeat(64)
+        fun json(digest: String) = release("v0.3.0", "TrueGames-0.3.0.apk" to "https://github.com/x/TrueGames-0.3.0.apk")
+            .replace("\"browser_download_url\"", "\"size\":5,\"digest\":\"$digest\",\"browser_download_url\"")
+        val u = UpdateLogic.parse(json("sha256:$sha"), "0.2.0")!!
+        assertThat(u.sha256).isEqualTo(sha)
+        assertThat(u.size).isEqualTo(5)
+        assertThat(u.installable).isTrue()
+        assertThat(UpdateLogic.parse(json("md5:1"), "0.2.0")!!.installable).isFalse()
+    }
 }
