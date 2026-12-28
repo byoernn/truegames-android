@@ -3,6 +3,10 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.8.4
+
+- „Gestern“ stimmt jetzt: In der Bibliothek richtet sich „heute“ und „gestern“ nach dem Datum. Bisher stand bei einem Start gestern Abend am nächsten Morgen noch „heute“.
+
 ## 0.8.3
 
 - Der Elternbereich sperrt sich jetzt von selbst, sobald du ihn verlässt. Extra „Sperren“ zu tippen ist nicht mehr nötig.
