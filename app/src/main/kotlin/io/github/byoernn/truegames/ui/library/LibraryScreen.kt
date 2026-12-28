@@ -81,6 +81,7 @@ import io.github.byoernn.truegames.ui.common.SmallBadge
 import io.github.byoernn.truegames.ui.parental.LocalRestricted
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.ZonedDateTime
 
 data class LibraryActions(
     val play: (LibraryEntry) -> Unit,
@@ -341,14 +342,12 @@ fun playTime(ms: Long): String {
     }
 }
 
+/** [daysAgo] as text. */
 @Composable
-fun relativeDay(epochMs: Long): String {
-    val days = ((System.currentTimeMillis() - epochMs) / 86_400_000L).toInt()
-    return when {
-        days <= 0 -> stringResource(R.string.day_today)
-        days == 1 -> stringResource(R.string.day_yesterday)
-        else -> stringResource(R.string.days_ago, days)
-    }
+fun relativeDay(epochMs: Long, now: ZonedDateTime = ZonedDateTime.now()): String = when (val days = daysAgo(epochMs, now)) {
+    0 -> stringResource(R.string.day_today)
+    1 -> stringResource(R.string.day_yesterday)
+    else -> stringResource(R.string.days_ago, days)
 }
 
 @Composable
