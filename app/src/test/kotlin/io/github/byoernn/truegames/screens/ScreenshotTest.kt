@@ -23,12 +23,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.assertIsDisplayed
-import io.github.byoernn.truegames.ui.discover.DiscoverLayout
+import io.github.byoernn.truegames.ui.common.GamesLayout
 import io.github.byoernn.truegames.ui.discover.DiscoverScreen
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasClickAction
 import io.github.byoernn.truegames.model.ParentalSettings
 import io.github.byoernn.truegames.model.ParentalState
 import io.github.byoernn.truegames.ui.parental.ParentalActions
@@ -119,17 +121,17 @@ class ScreenshotTest {
     }
 
     @Test fun discoverTiles() = shot("discover-tiles") { DiscoverScreen(manyGames(), {}, {}) }
-    @Test fun discoverList() = shot("discover-list") { DiscoverScreen(manyGames(), {}, {}, DiscoverLayout.LIST) }
+    @Test fun discoverList() = shot("discover-list") { DiscoverScreen(manyGames(), {}, {}, GamesLayout.LIST) }
     @Test fun discoverSection() = shot("discover-section") { DiscoverScreen(manyGames("cat:denken"), {}, {}) }
-    @Test fun discoverSectionList() = shot("discover-section-list") { DiscoverScreen(manyGames("new"), {}, {}, DiscoverLayout.LIST) }
+    @Test fun discoverSectionList() = shot("discover-section-list") { DiscoverScreen(manyGames("new"), {}, {}, GamesLayout.LIST) }
     @Config(fontScale = 2.0f)
     @Test fun discoverTilesLargeFont() = shot("discover-tiles-font200") { DiscoverScreen(manyGames(), {}, {}) }
     @Config(fontScale = 2.0f)
-    @Test fun discoverListLargeFont() = shot("discover-list-font200") { DiscoverScreen(manyGames(), {}, {}, DiscoverLayout.LIST) }
+    @Test fun discoverListLargeFont() = shot("discover-list-font200") { DiscoverScreen(manyGames(), {}, {}, GamesLayout.LIST) }
 
     @Test fun headingOpensSection_backReturns_layoutSwitches() {
         var section by mutableStateOf<String?>(null)
-        var layout by mutableStateOf(DiscoverLayout.TILES)
+        var layout by mutableStateOf(GamesLayout.TILES)
         lateinit var back: androidx.activity.OnBackPressedDispatcher
         compose.setContent {
             back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
@@ -143,7 +145,7 @@ class ScreenshotTest {
         compose.onNodeWithText("5 Spiele").assertIsDisplayed()
         compose.onNode(hasContentDescription("Als Liste anzeigen")).performClick()
         compose.waitForIdle()
-        check(layout == DiscoverLayout.LIST)
+        check(layout == GamesLayout.LIST)
         compose.onNode(hasContentDescription("Als Kacheln anzeigen")).assertIsDisplayed()
         compose.runOnUiThread { back.onBackPressed() }
         compose.waitForIdle()
@@ -199,6 +201,29 @@ class ScreenshotTest {
     private val noActions = LibraryActions({}, {}, {}, {}, {}, {})
 
     @Test fun library() = shot("library") { LibraryScreen(libraryUi(), noActions, {}, {}, { _, _ -> }, {}, {}, {}) }
+    @Test fun libraryList() = shot("library-list") { LibraryScreen(libraryUi(), noActions, {}, {}, { _, _ -> }, {}, {}, {}, GamesLayout.LIST) }
+    @Config(fontScale = 2.0f)
+    @Test fun libraryListLargeFont() = shot("library-list-font200") { LibraryScreen(libraryUi(), noActions, {}, {}, { _, _ -> }, {}, {}, {}, GamesLayout.LIST) }
+
+    @Test fun librarySwitchesToList_rowPlaysAndOpensMenu() {
+        var layout by mutableStateOf(GamesLayout.TILES)
+        val played = mutableListOf<String>()
+        compose.setContent {
+            TrueGamesTheme(dark = true) {
+                LibraryScreen(libraryUi(), LibraryActions({ played += it.id }, {}, {}, {}, {}, {}), {}, {}, { _, _ -> }, {}, {}, {}, layout, { layout = it })
+            }
+        }
+        compose.onNode(hasContentDescription("Als Liste anzeigen")).performClick()
+        compose.waitForIdle()
+        check(layout == GamesLayout.LIST)
+        compose.onNode(hasTestTag("library_row") and hasText("Stack & Siege")).performClick()
+        check(played == listOf("cat-stack-td"))
+        compose.onNode(hasContentDescription("Optionen", substring = true) and hasContentDescription("Mein Sudoku", substring = true) and hasClickAction() and !hasTestTag("library_row")).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Entfernen", substring = true).assertIsDisplayed()
+        compose.onNode(hasContentDescription("Als Kacheln anzeigen")).assertExists()
+    }
+
     @Test fun libraryEmpty() = shot("library-empty") { LibraryScreen(LibraryUi(loaded = true), noActions, {}, {}, { _, _ -> }, {}, {}, {}) }
     @Test fun searchResults() = shot("search-results") {
         SearchScreen(ui(), libraryEntries(), libraryUi().iconUrl, {}, {}, {}, initialQuery = "s")

@@ -15,7 +15,7 @@ import io.github.byoernn.truegames.data.parental.ParentalStore
 import io.github.byoernn.truegames.model.ParentalState
 import io.github.byoernn.truegames.parental.allows
 import io.github.byoernn.truegames.sync.Connectivity
-import io.github.byoernn.truegames.ui.discover.DiscoverLayout
+import io.github.byoernn.truegames.ui.common.GamesLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -89,11 +89,11 @@ class CatalogViewModel @Inject constructor(
 
     fun selectSection(key: String?) { section.value = key }
 
-    private val _layout = MutableStateFlow(DiscoverLayout.load(context))
+    private val _layout = MutableStateFlow(GamesLayout.load(context, GamesLayout.Screen.DISCOVER))
     /** Tiles or list on the discover screen; kept across app starts. */
-    val layout: StateFlow<DiscoverLayout> = _layout
+    val layout: StateFlow<GamesLayout> = _layout
 
-    fun setLayout(value: DiscoverLayout) { _layout.value = value; value.save(context) }
+    fun setLayout(value: GamesLayout) { _layout.value = value; value.save(context, GamesLayout.Screen.DISCOVER) }
 
     suspend fun refreshNow(): RefreshResult {
         _refreshing.value = true

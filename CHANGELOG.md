@@ -3,6 +3,11 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.10.0
+
+- Bibliothek: Der Knopf neben der Sortierung wechselt jetzt auch hier zwischen Kacheln und Liste. In der Liste siehst du mehr Spiele auf einmal, mit Spielzeit, Erfolgen und Menü.
+- Entdecken und Bibliothek merken sich die Ansicht getrennt.
+
 ## 0.9.0
 
 - Entdecken: Am rechten Rand ist jetzt immer ein Stück der nächsten Kachel zu sehen, wenn eine Reihe weitergeht. Bisher endete die zweite Kachel auf manchen Handys genau am Rand.

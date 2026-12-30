@@ -1,8 +1,10 @@
 package io.github.byoernn.truegames.ui.library
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.byoernn.truegames.data.catalog.CatalogRepository
 import io.github.byoernn.truegames.data.library.EntrySource
 import io.github.byoernn.truegames.data.library.GameProgressRow
@@ -13,6 +15,7 @@ import io.github.byoernn.truegames.data.parental.ParentalStore
 import io.github.byoernn.truegames.parental.allows
 import io.github.byoernn.truegames.library.LibrarySync
 import io.github.byoernn.truegames.model.CatalogEntry
+import io.github.byoernn.truegames.ui.common.GamesLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -69,6 +72,7 @@ class LibraryViewModel @Inject constructor(
     catalog: CatalogRepository,
     parental: ParentalStore,
     private val sync: LibrarySync,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val filter = MutableStateFlow(LibraryFilter.ALL)
     private val sort = MutableStateFlow(LibrarySort.LAST_PLAYED)
@@ -93,6 +97,12 @@ class LibraryViewModel @Inject constructor(
     val all: StateFlow<List<LibraryEntry>> = visible.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun toggleWatchlist(entry: CatalogEntry) = viewModelScope.launch { repository.toggleWatchlist(entry, LibrarySync.lang()) }
+
+    private val _layout = MutableStateFlow(GamesLayout.load(context, GamesLayout.Screen.LIBRARY))
+    /** Tiles or list in the library; kept across app starts. */
+    val layout: StateFlow<GamesLayout> = _layout
+
+    fun setLayout(value: GamesLayout) { _layout.value = value; value.save(context, GamesLayout.Screen.LIBRARY) }
 
     fun setFilter(f: LibraryFilter) { filter.value = f }
     fun setSort(s: LibrarySort) { sort.value = s }

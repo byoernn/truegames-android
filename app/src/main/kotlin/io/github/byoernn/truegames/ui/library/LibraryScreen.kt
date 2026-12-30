@@ -68,6 +68,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.byoernn.truegames.ui.common.GamesLayout
+import io.github.byoernn.truegames.ui.common.LayoutSwitch
 import coil3.compose.AsyncImage
 import io.github.byoernn.truegames.R
 import io.github.byoernn.truegames.data.library.EntrySource
@@ -95,12 +98,14 @@ data class LibraryActions(
 
 @Composable
 fun LibraryRoute(vm: LibraryViewModel, ui: LibraryUi, actions: LibraryActions) {
+    val layout by vm.layout.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResume() }
     LibraryScreen(
         ui = ui, actions = actions,
         onFilter = vm::setFilter, onSort = vm::setSort,
         onFavorite = { e, v -> vm.setFavorite(e, v) },
         onRemove = { vm.remove(it) }, onUndo = { vm.undoRemove(it) }, onPurge = { vm.purge() },
+        layout = layout, onLayout = vm::setLayout,
     )
 }
 
@@ -114,6 +119,8 @@ fun LibraryScreen(
     onRemove: (LibraryEntry) -> Unit,
     onUndo: (LibraryEntry) -> Unit,
     onPurge: () -> Unit,
+    layout: GamesLayout = GamesLayout.TILES,
+    onLayout: (GamesLayout) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -168,9 +175,10 @@ fun LibraryScreen(
             EmptyLibrary(actions, Modifier.padding(padding))
             return@Scaffold
         }
+        val list = layout == GamesLayout.LIST
         LazyVerticalGrid(
             // Wider cells with large fonts, so nothing gets cut off at 200 % (NFR a11y).
-            columns = GridCells.Adaptive((160 * LocalDensity.current.fontScale.coerceIn(1f, 2f)).dp),
+            columns = if (list) GridCells.Fixed(1) else GridCells.Adaptive((160 * LocalDensity.current.fontScale.coerceIn(1f, 2f)).dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -186,13 +194,16 @@ fun LibraryScreen(
                     }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { FilterBar(ui.filter, ui.sort, onFilter, onSort) }
+            item(span = { GridItemSpan(maxLineSpan) }) { FilterBar(ui.filter, ui.sort, onFilter, onSort, layout, onLayout) }
             if (ui.items.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(stringResource(R.string.library_filter_empty), modifier = Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            items(ui.items, key = { it.id }) { e -> LibraryCard(e, ui.iconUrl(e), ui.progress[e.id], cardActions) }
+            items(ui.items, key = { it.id }) { e ->
+                if (list) LibraryRow(e, ui.iconUrl(e), ui.progress[e.id], cardActions)
+                else LibraryCard(e, ui.iconUrl(e), ui.progress[e.id], cardActions)
+            }
         }
     }
 }
@@ -215,7 +226,14 @@ private fun EmptyLibrary(actions: LibraryActions, modifier: Modifier) {
 }
 
 @Composable
-private fun FilterBar(filter: LibraryFilter, sort: LibrarySort, onFilter: (LibraryFilter) -> Unit, onSort: (LibrarySort) -> Unit) {
+private fun FilterBar(
+    filter: LibraryFilter,
+    sort: LibrarySort,
+    onFilter: (LibraryFilter) -> Unit,
+    onSort: (LibrarySort) -> Unit,
+    layout: GamesLayout,
+    onLayout: (GamesLayout) -> Unit,
+) {
     var sortMenu by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -223,13 +241,16 @@ private fun FilterBar(filter: LibraryFilter, sort: LibrarySort, onFilter: (Libra
                 FilterChip(selected = f == filter, onClick = { onFilter(f) }, label = { Text(stringResource(filterLabel(f))) })
             }
         }
-        Box {
-            TextButton(onClick = { sortMenu = true }) { Text(stringResource(R.string.library_sorted_by, stringResource(sortLabel(sort)))) }
-            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                LibrarySort.entries.forEach { s ->
-                    DropdownMenuItem(text = { Text(stringResource(sortLabel(s))) }, onClick = { sortMenu = false; onSort(s) })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                TextButton(onClick = { sortMenu = true }) { Text(stringResource(R.string.library_sorted_by, stringResource(sortLabel(sort)))) }
+                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                    LibrarySort.entries.forEach { s ->
+                        DropdownMenuItem(text = { Text(stringResource(sortLabel(s))) }, onClick = { sortMenu = false; onSort(s) })
+                    }
                 }
             }
+            LayoutSwitch(layout, onLayout)
         }
     }
 }
@@ -283,34 +304,64 @@ private fun ContinueTile(e: LibraryEntry, iconUrl: String?, onClick: () -> Unit)
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LibraryCard(e: LibraryEntry, iconUrl: String?, progress: GameProgressRow?, actions: CardActions) {
     var menu by remember { mutableStateOf(false) }
-    val dim = !e.launchable
-    Card(
-        Modifier.fillMaxWidth().testTag("library_card")
-            .combinedClickable(onClick = { actions.onTap(e) }, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.card_options, e.title)),
-    ) {
+    Card(Modifier.fillMaxWidth().testTag("library_card").entryClicks(e, actions) { menu = true }) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.alpha(if (dim) 0.5f else 1f)) { EntryIcon(e, iconUrl, 48) }
+                Box(Modifier.alpha(if (e.launchable) 1f else 0.5f)) { EntryIcon(e, iconUrl, 48) }
                 Box(Modifier.weight(1f))
-                if (e.isFavorite) Icon(Icons.Filled.Star, stringResource(R.string.favorite), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp).size(18.dp))
-                Box {
-                    val desc = stringResource(R.string.card_options, e.title)
-                    IconButton(onClick = { menu = true }, modifier = Modifier.semantics { contentDescription = desc }) { Icon(Icons.Filled.MoreVert, null) }
-                    CardMenu(e, menu, onDismiss = { menu = false }, actions)
-                }
+                if (e.isFavorite) FavoriteStar(Modifier.padding(top = 12.dp))
+                MenuButton(e, menu, onMenu = { menu = it }, actions)
             }
-            Text(e.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.alpha(if (dim) 0.6f else 1f))
-            Text(playLine(e), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (progress != null && progress.total > 0) {
-                Text(stringResource(R.string.achievements_count, progress.unlocked, progress.total), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-            }
-            stateBadge(e)?.let { SmallBadge(stringResource(it)) }
+            EntryFacts(e, progress)
         }
     }
+}
+
+/** The same facts and actions as [LibraryCard] in one compact row for the list view. */
+@Composable
+fun LibraryRow(e: LibraryEntry, iconUrl: String?, progress: GameProgressRow?, actions: CardActions) {
+    var menu by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().testTag("library_row").clip(RoundedCornerShape(12.dp)).entryClicks(e, actions) { menu = true }.padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.alpha(if (e.launchable) 1f else 0.5f)) { EntryIcon(e, iconUrl, 56) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { EntryFacts(e, progress) }
+        if (e.isFavorite) FavoriteStar()
+        MenuButton(e, menu, onMenu = { menu = it }, actions)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.entryClicks(e: LibraryEntry, actions: CardActions, onMenu: () -> Unit) =
+    combinedClickable(onClick = { actions.onTap(e) }, onLongClick = onMenu, onLongClickLabel = stringResource(R.string.card_options, e.title))
+
+@Composable
+private fun FavoriteStar(modifier: Modifier = Modifier) =
+    Icon(Icons.Filled.Star, stringResource(R.string.favorite), tint = MaterialTheme.colorScheme.primary, modifier = modifier.size(18.dp))
+
+@Composable
+private fun MenuButton(e: LibraryEntry, open: Boolean, onMenu: (Boolean) -> Unit, actions: CardActions) {
+    Box {
+        val desc = stringResource(R.string.card_options, e.title)
+        IconButton(onClick = { onMenu(true) }, modifier = Modifier.semantics { contentDescription = desc }) { Icon(Icons.Filled.MoreVert, null) }
+        CardMenu(e, open, onDismiss = { onMenu(false) }, actions)
+    }
+}
+
+/** Title, play time, achievements and state below each other. */
+@Composable
+private fun EntryFacts(e: LibraryEntry, progress: GameProgressRow?) {
+    Text(e.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.alpha(if (e.launchable) 1f else 0.6f))
+    Text(playLine(e), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (progress != null && progress.total > 0) {
+        Text(stringResource(R.string.achievements_count, progress.unlocked, progress.total), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+    }
+    stateBadge(e)?.let { SmallBadge(stringResource(it)) }
 }
 
 private fun stateBadge(e: LibraryEntry): Int? = when (e.state) {

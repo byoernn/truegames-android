@@ -25,11 +25,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,7 +42,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -62,6 +59,8 @@ import io.github.byoernn.truegames.model.RailKind
 import io.github.byoernn.truegames.ui.CatalogUi
 import io.github.byoernn.truegames.ui.common.EntryCard
 import io.github.byoernn.truegames.ui.common.EntryRow
+import io.github.byoernn.truegames.ui.common.GamesLayout
+import io.github.byoernn.truegames.ui.common.LayoutSwitch
 import io.github.byoernn.truegames.ui.common.SmallBadge
 import io.github.byoernn.truegames.ui.common.dayDate
 import io.github.byoernn.truegames.ui.common.durationLabel
@@ -79,8 +78,8 @@ fun DiscoverScreen(
     ui: CatalogUi,
     onSection: (String?) -> Unit,
     onOpen: (String) -> Unit,
-    layout: DiscoverLayout = DiscoverLayout.TILES,
-    onLayout: (DiscoverLayout) -> Unit = {},
+    layout: GamesLayout = GamesLayout.TILES,
+    onLayout: (GamesLayout) -> Unit = {},
 ) {
     val selected = ui.discover.rail(ui.section)
     val overview = rememberLazyListState()
@@ -106,7 +105,7 @@ fun DiscoverScreen(
                 }
                 when {
                     selected != null -> section(selected, ui, layout, columns, onOpen)
-                    layout == DiscoverLayout.LIST ->
+                    layout == GamesLayout.LIST ->
                         // "New" and "short" only repeat games from the categories; their chips still lead there.
                         ui.discover.rails.filter { it.kind is RailKind.InCategory }.forEach { section(it, ui, layout, columns, onOpen) }
                     else -> {
@@ -149,8 +148,8 @@ private fun SectionBar(
     selected: Rail?,
     state: LazyListState,
     onSection: (String?) -> Unit,
-    layout: DiscoverLayout,
-    onLayout: (DiscoverLayout) -> Unit,
+    layout: GamesLayout,
+    onLayout: (GamesLayout) -> Unit,
 ) {
     val rails = ui.discover.rails.filter { it.shown }
     val index = if (selected == null) 0 else rails.indexOf(selected) + 1
@@ -164,21 +163,17 @@ private fun SectionBar(
                 FilterChip(selected = r == selected, onClick = { onSection(r.kind.key) }, label = { Text(railTitle(r, ui.lang)) })
             }
         }
-        val other = if (layout == DiscoverLayout.TILES) DiscoverLayout.LIST else DiscoverLayout.TILES
-        IconButton(onClick = { onLayout(other) }, modifier = Modifier.padding(horizontal = 4.dp)) {
-            if (other == DiscoverLayout.LIST) Icon(Icons.AutoMirrored.Filled.List, stringResource(R.string.show_as_list))
-            else Icon(painterResource(R.drawable.ic_tiles), stringResource(R.string.show_as_tiles))
-        }
+        LayoutSwitch(layout, onLayout, Modifier.padding(horizontal = 4.dp))
     }
 }
 
 /** One section with all its games below each other. */
-private fun LazyListScope.section(rail: Rail, ui: CatalogUi, layout: DiscoverLayout, columns: Int, onOpen: (String) -> Unit) {
+private fun LazyListScope.section(rail: Rail, ui: CatalogUi, layout: GamesLayout, columns: Int, onOpen: (String) -> Unit) {
     val key = rail.kind.key
     item(key = key) { SectionTitle(rail, ui.lang) }
     when {
         rail.entries.isEmpty() -> item(key = "$key/empty") { EmptySection() }
-        layout == DiscoverLayout.LIST -> items(rail.entries, key = { "$key/${it.id}" }) { e ->
+        layout == GamesLayout.LIST -> items(rail.entries, key = { "$key/${it.id}" }) { e ->
             EntryRow(e, ui.state::imageUrl, ui.lang, ui.now, deviceOffline = !ui.online, onClick = { onOpen(e.id) })
         }
         else -> items(rail.entries.chunked(columns), key = { "$key/${it.first().id}" }) { row ->

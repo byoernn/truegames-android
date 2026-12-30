@@ -1,21 +1,6 @@
 package io.github.byoernn.truegames.ui.discover
 
-import android.content.Context
 import kotlin.math.floor
-
-/** How the discover screen shows games. The choice stays on the device. */
-enum class DiscoverLayout {
-    TILES, LIST;
-
-    fun save(context: Context) = prefs(context).edit().putString(KEY, name).apply()
-
-    companion object {
-        private const val KEY = "layout"
-        private fun prefs(context: Context) = context.getSharedPreferences("discover", Context.MODE_PRIVATE)
-
-        fun load(context: Context): DiscoverLayout = prefs(context).getString(KEY, null).let { saved -> entries.firstOrNull { it.name == saved } } ?: TILES
-    }
-}
 
 /** Card sizes in dp, computed from the screen width. */
 object DiscoverSizes {
