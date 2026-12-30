@@ -21,8 +21,8 @@ Verwandte Dokumente in anderen Repos:
 
 ## Offene Punkte
 
-- [ ] Entdecken (0.9.0) auf einem echten Gerät prüfen: angeschnittene Kachel, „Alle“, Zurück-Geste, Wechsel zur Liste (Inhaber).
-- [ ] Bibliothek (0.10.0) auf einem echten Gerät prüfen: Wechsel zur Liste, Menü einer Zeile, Ansicht nach Neustart (Inhaber).
+- [x] Entdecken (0.9.0): angeschnittene Kachel, „Alle“, Zurück-Geste und Wechsel zur Liste, auf dem Gerät bestätigt (30.12.2026).
+- [x] Bibliothek (0.10.0): Wechsel zur Liste, Menü einer Zeile und Ansicht nach Neustart, auf dem Gerät bestätigt (30.12.2026).
 - [ ] Elternmodus (0.8.0) auf einem echten Gerät prüfen (Inhaber), mit dem Artefakt `apk-github-beta` aus dem Workflow „Android“:
   - Einrichten mit USK 0. Spiele ab 6 und 12 fehlen in Entdecken, Suche und Bibliothek.
   - Eine vorher angelegte Verknüpfung zu einem gesperrten Spiel startet es nicht.
