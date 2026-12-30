@@ -64,9 +64,13 @@ class DiscoverBuilderTest {
             .containsExactly("b-offline", "a-online").inOrder()
     }
 
-    @Test fun categoryChipFilters() {
-        val d = DiscoverBuilder.build(catalog(e("a", "zz"), e("b", "aa")), now, "de", category = "aa")
-        assertThat(d.rails.filter { it.kind is RailKind.InCategory }.map { (it.kind as RailKind.InCategory).category.id }).containsExactly("aa")
+    @Test fun railByKey() {
+        val d = DiscoverBuilder.build(catalog(e("a", "zz"), e("b", "aa")), now, "de")
+        assertThat(d.rails.map { it.kind.key }).containsNoDuplicates()
+        assertThat(d.rails.map { d.rail(it.kind.key) }).isEqualTo(d.rails)
+        assertThat(d.rail("cat:aa")?.entries?.map { it.id }).containsExactly("b")
+        assertThat(d.rail("cat:weg")).isNull()
+        assertThat(d.rail(null)).isNull()
     }
 
     @Test fun sealExpiresAfter90Days() {

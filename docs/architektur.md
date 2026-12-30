@@ -101,6 +101,7 @@ Nicht Teil der App: Spielserver, Konten, Spielstände der Spiele. Konten verwalt
 | `CatalogRepository` | `:core:data` | Lädt Katalog und Config mit ETag, prüft Signatur und Version, hält den Cache |
 | `LibraryRepository` | `:core:data` | Einträge, Sitzungen, Fortschritt, Erfolge in `library.db` |
 | `CatalogViewModel` | `:app` | Entdecken und Suche, lädt den Katalog bei jedem App-Start |
+| `DiscoverLayout`, `DiscoverSizes` | `:app` | Gewählte Ansicht (Kacheln oder Liste) und Kartenbreite in Entdecken. Die nächste Karte einer Reihe ist immer angeschnitten. |
 | `ParentalPolicy` | `:core:model` | Entscheidet im Elternmodus, ob ein Eintrag sichtbar ist und starten darf |
 | `ParentalStore` | `:core:data` | Einstellungen, Eltern-PIN und Wiederherstellungscode des Elternmodus |
 | `ParentalViewModel`, `ParentalScreen` | `:app` | Einrichten, Entsperren und Elternbereich |
@@ -299,6 +300,7 @@ Nur in der Variante `github` (`BuildConfig.PARENTAL_MODE`). Einrichten unter Ein
 | Die WebView misst ihre Größe nach dem Inhalt. Das Spiel bleibt trotzdem sichtbar. | `PlayerLayoutTest` |
 | Ecosia ist Standardbrowser, Chrome installiert. Die Anmeldung öffnet Chrome. | `PasskeyBrowserTest` |
 | Der Release-Build enthält ein Werbe-SDK. Der Build bricht ab. | `verify<Variante>AdConfig`, `AdRules`-Tests |
+| Eine Reihe in Entdecken geht nach rechts weiter. Auf jeder Bildschirmbreite ist die nächste Karte angeschnitten. | `DiscoverSizesTest` |
 | Die Oberfläche bei 200 % Schrift | Roborazzi-Screenshots, `./gradlew :app:recordRoborazziPlayDebug` |
 
 Vor jedem Release müssen diese Befehle fehlerfrei laufen:

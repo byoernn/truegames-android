@@ -10,12 +10,18 @@ data class DiscoverContent(
     val hero: CatalogEntry?,
     val rails: List<Rail>,
     val categories: List<Category>,
-)
+) {
+    /** The rail with this [RailKind.key]; null when it is unknown or has disappeared, for example through the parental mode. */
+    fun rail(key: String?): Rail? = rails.firstOrNull { it.kind.key == key }
+}
 
 sealed interface RailKind {
-    data object New : RailKind
-    data object ShortOffline : RailKind
-    data class InCategory(val category: Category) : RailKind
+    /** Stable id for the selection on the discover screen. */
+    val key: String
+
+    data object New : RailKind { override val key = "new" }
+    data object ShortOffline : RailKind { override val key = "short" }
+    data class InCategory(val category: Category) : RailKind { override val key = "cat:${category.id}" }
 }
 
 data class Rail(val kind: RailKind, val entries: List<CatalogEntry>)
@@ -27,7 +33,6 @@ object DiscoverBuilder {
     /**
      * @param offline device has no network: offline-capable titles come first in every rail.
      * @param blocked ids from config.blockedEntryIds, hidden everywhere.
-     * @param category selected category chip, or null for all.
      */
     fun build(
         catalog: Catalog,
@@ -35,7 +40,6 @@ object DiscoverBuilder {
         lang: String,
         offline: Boolean = false,
         blocked: Set<String> = emptySet(),
-        category: String? = null,
     ): DiscoverContent {
         val visible = catalog.entries.filter {
             (it.status == EntryStatus.ACTIVE || it.status == EntryStatus.COMING_SOON) && it.id !in blocked
@@ -46,16 +50,15 @@ object DiscoverBuilder {
         fun order(list: List<CatalogEntry>) = if (offline) list.sortedByDescending { it.offline } else list
 
         val categories = catalog.categories.sortedBy { it.title.get(lang).lowercase() }
-        val inScope = if (category == null) visible else visible.filter { category in it.categories }
 
         val rails = buildList {
-            val newOnes = inScope
+            val newOnes = visible
                 .filter { daysSince(it.addedAt, now)?.let { d -> d in 0..NEW_DAYS } == true }
                 .sortedByDescending { it.addedAt }
             add(Rail(RailKind.New, order(newOnes)))
-            val short = inScope.filter { it.status == EntryStatus.ACTIVE && it.durationMin <= SHORT_MINUTES && it.offline }
+            val short = visible.filter { it.status == EntryStatus.ACTIVE && it.durationMin <= SHORT_MINUTES && it.offline }
             add(Rail(RailKind.ShortOffline, order(short)))
-            categories.filter { category == null || it.id == category }.forEach { c ->
+            categories.forEach { c ->
                 add(Rail(RailKind.InCategory(c), order(visible.filter { c.id in it.categories }.sortedBy { it.title.get(lang).lowercase() })))
             }
         }

@@ -1,6 +1,6 @@
 # Dokumentation
 
-Stand: 24.12.2026
+Stand: 30.12.2026
 
 | Datei | Inhalt |
 | --- | --- |
@@ -21,6 +21,7 @@ Verwandte Dokumente in anderen Repos:
 
 ## Offene Punkte
 
+- [ ] Entdecken (0.9.0) auf einem echten Gerät prüfen: angeschnittene Kachel, „Alle“, Zurück-Geste, Wechsel zur Liste (Inhaber).
 - [ ] Elternmodus (0.8.0) auf einem echten Gerät prüfen (Inhaber), mit dem Artefakt `apk-github-beta` aus dem Workflow „Android“:
   - Einrichten mit USK 0. Spiele ab 6 und 12 fehlen in Entdecken, Suche und Bibliothek.
   - Eine vorher angelegte Verknüpfung zu einem gesperrten Spiel startet es nicht.

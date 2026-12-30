@@ -23,7 +23,12 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.assertIsDisplayed
+import io.github.byoernn.truegames.ui.discover.DiscoverLayout
 import io.github.byoernn.truegames.ui.discover.DiscoverScreen
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasText
 import io.github.byoernn.truegames.model.ParentalSettings
 import io.github.byoernn.truegames.model.ParentalState
 import io.github.byoernn.truegames.ui.parental.ParentalActions
@@ -103,6 +108,48 @@ class ScreenshotTest {
 
     @Test fun discover() = shot("discover") { DiscoverScreen(ui(), {}, {}) }
     @Test fun discoverOffline() = shot("discover-offline") { DiscoverScreen(ui(online = false), {}, {}) }
+
+    /** The bundled catalog has one game per category; copies fill the rails as in the live catalog. */
+    private fun manyGames(section: String? = null): CatalogUi {
+        val base = ui()
+        val catalog = base.state.catalog.let { c ->
+            c.copy(entries = c.entries.flatMap { e -> (1..5).map { n -> if (n == 1) e else e.copy(id = "${e.id}-$n", title = io.github.byoernn.truegames.model.LocText("${e.title.de} $n"), featured = false) } })
+        }
+        return base.copy(state = base.state.copy(catalog = catalog), section = section, discover = DiscoverBuilder.build(catalog, base.now, "de"))
+    }
+
+    @Test fun discoverTiles() = shot("discover-tiles") { DiscoverScreen(manyGames(), {}, {}) }
+    @Test fun discoverList() = shot("discover-list") { DiscoverScreen(manyGames(), {}, {}, DiscoverLayout.LIST) }
+    @Test fun discoverSection() = shot("discover-section") { DiscoverScreen(manyGames("cat:denken"), {}, {}) }
+    @Test fun discoverSectionList() = shot("discover-section-list") { DiscoverScreen(manyGames("new"), {}, {}, DiscoverLayout.LIST) }
+    @Config(fontScale = 2.0f)
+    @Test fun discoverTilesLargeFont() = shot("discover-tiles-font200") { DiscoverScreen(manyGames(), {}, {}) }
+    @Config(fontScale = 2.0f)
+    @Test fun discoverListLargeFont() = shot("discover-list-font200") { DiscoverScreen(manyGames(), {}, {}, DiscoverLayout.LIST) }
+
+    @Test fun headingOpensSection_backReturns_layoutSwitches() {
+        var section by mutableStateOf<String?>(null)
+        var layout by mutableStateOf(DiscoverLayout.TILES)
+        lateinit var back: androidx.activity.OnBackPressedDispatcher
+        compose.setContent {
+            back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            TrueGamesTheme(dark = true) { DiscoverScreen(manyGames(section), { section = it }, {}, layout, { layout = it }) }
+        }
+        val list = compose.onAllNodes(hasScrollAction())[0]
+        list.performScrollToNode(hasText("Denken & Puzzle") and hasText("Alle 5"))
+        compose.onNode(hasText("Denken & Puzzle") and hasText("Alle 5")).performClick()
+        compose.waitForIdle()
+        check(section == "cat:denken")
+        compose.onNodeWithText("5 Spiele").assertIsDisplayed()
+        compose.onNode(hasContentDescription("Als Liste anzeigen")).performClick()
+        compose.waitForIdle()
+        check(layout == DiscoverLayout.LIST)
+        compose.onNode(hasContentDescription("Als Kacheln anzeigen")).assertIsDisplayed()
+        compose.runOnUiThread { back.onBackPressed() }
+        compose.waitForIdle()
+        check(section == null)
+    }
+
     @Test fun detail() = shot("detail-querschlaeger") { DetailScreen(ui(), "querschlaeger", {}, {}) }
     @Test fun gallery() {
         val u = ui()

@@ -14,6 +14,14 @@
     <string name="rail_new">Neu</string>
     <string name="rail_short_offline">Kurz &amp; offline</string>
     <string name="empty_category">Hier ist noch nichts – bald mehr.</string>
+    <string name="section_all">Alle %1$d</string>
+    <string name="section_all_label">alle anzeigen</string>
+    <string name="show_as_list">Als Liste anzeigen</string>
+    <string name="show_as_tiles">Als Kacheln anzeigen</string>
+    <plurals name="games_count">
+        <item quantity="one">%1$d Spiel</item>
+        <item quantity="other">%1$d Spiele</item>
+    </plurals>
     <string name="hero_label">Spiel der Woche</string>
     <string name="cover_desc">Titelbild von %1$s</string>
     <string name="screenshot_desc">Bildschirmfoto %1$d von %2$s</string>

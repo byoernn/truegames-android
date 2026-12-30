@@ -1,8 +1,10 @@
 package io.github.byoernn.truegames.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.byoernn.truegames.data.catalog.CatalogRepository
 import io.github.byoernn.truegames.data.catalog.CatalogState
 import io.github.byoernn.truegames.data.catalog.RefreshResult
@@ -13,6 +15,7 @@ import io.github.byoernn.truegames.data.parental.ParentalStore
 import io.github.byoernn.truegames.model.ParentalState
 import io.github.byoernn.truegames.parental.allows
 import io.github.byoernn.truegames.sync.Connectivity
+import io.github.byoernn.truegames.ui.discover.DiscoverLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +29,8 @@ import javax.inject.Inject
 data class CatalogUi(
     val state: CatalogState,
     val online: Boolean,
-    val category: String?,
+    /** Selected section ([io.github.byoernn.truegames.model.RailKind.key]), or null for all. */
+    val section: String?,
     val lang: String,
     val discover: DiscoverContent,
     val now: Instant,
@@ -47,26 +51,27 @@ class CatalogViewModel @Inject constructor(
     private val repository: CatalogRepository,
     connectivity: Connectivity,
     parental: ParentalStore,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    private val category = MutableStateFlow<String?>(null)
+    private val section = MutableStateFlow<String?>(null)
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing
 
     private fun lang() = if (Locale.getDefault().language == "en") "en" else "de"
 
-    private fun build(full: CatalogState, online: Boolean, cat: String?, parental: ParentalState): CatalogUi {
+    private fun build(full: CatalogState, online: Boolean, section: String?, parental: ParentalState): CatalogUi {
         // Blocked games are gone for every screen, together with categories that would be empty without them.
         val state = full.forChild(parental)
         val now = Instant.now()
         val lang = lang()
         return CatalogUi(
-            state = state, online = online, category = cat, lang = lang, now = now,
-            discover = DiscoverBuilder.build(state.catalog, now, lang, offline = !online, blocked = state.config.blockedEntryIds, category = cat),
+            state = state, online = online, section = section, lang = lang, now = now,
+            discover = DiscoverBuilder.build(state.catalog, now, lang, offline = !online, blocked = state.config.blockedEntryIds),
         )
     }
 
-    val ui: StateFlow<CatalogUi> = combine(repository.state, connectivity.online, category, parental.state, ::build)
+    val ui: StateFlow<CatalogUi> = combine(repository.state, connectivity.online, section, parental.state, ::build)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), build(repository.state.value, connectivity.isOnline(), null, parental.state.value))
 
     private val _startUpdate = MutableStateFlow<Long?>(null)
@@ -82,7 +87,13 @@ class CatalogViewModel @Inject constructor(
 
     fun startUpdateShown() { _startUpdate.value = null }
 
-    fun selectCategory(id: String?) { category.value = id }
+    fun selectSection(key: String?) { section.value = key }
+
+    private val _layout = MutableStateFlow(DiscoverLayout.load(context))
+    /** Tiles or list on the discover screen; kept across app starts. */
+    val layout: StateFlow<DiscoverLayout> = _layout
+
+    fun setLayout(value: DiscoverLayout) { _layout.value = value; value.save(context) }
 
     suspend fun refreshNow(): RefreshResult {
         _refreshing.value = true

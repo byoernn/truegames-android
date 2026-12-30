@@ -108,6 +108,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
     val vm: CatalogViewModel = hiltViewModel()
     val libraryVm: LibraryViewModel = hiltViewModel()
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val layout by vm.layout.collectAsStateWithLifecycle()
     val libraryUi by libraryVm.ui.collectAsStateWithLifecycle()
     val libraryAll by libraryVm.all.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -176,7 +177,7 @@ fun TrueGamesRoot(onLaunch: (String, LaunchOrigin) -> Unit, sharedText: String? 
         },
     ) { padding ->
         NavHost(nav, startDestination = Tab.DISCOVER.route, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
-            composable(Tab.DISCOVER.route) { DiscoverScreen(ui, vm::selectCategory, openDetail) }
+            composable(Tab.DISCOVER.route) { DiscoverScreen(ui, vm::selectSection, openDetail, layout, vm::setLayout) }
             composable(Tab.LIBRARY.route) {
                 LibraryRoute(libraryVm, libraryUi, LibraryActions(
                     play = playLibrary,

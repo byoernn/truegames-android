@@ -3,6 +3,13 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.9.0
+
+- Entdecken: Am rechten Rand ist jetzt immer ein Stück der nächsten Kachel zu sehen, wenn eine Reihe weitergeht. Bisher endete die zweite Kachel auf manchen Handys genau am Rand.
+- Jede Reihe zeigt „Alle“ mit der Anzahl der Spiele. Ein Tipp auf die Überschrift öffnet die ganze Kategorie untereinander. Die Zurück-Geste führt zur Übersicht zurück.
+- Die Kategorien bleiben beim Scrollen oben stehen. „Neu“ und „Kurz & offline“ sind jetzt auch dabei.
+- Neue Listenansicht: Der Knopf rechts neben den Kategorien wechselt zwischen Kacheln und Liste. Die App merkt sich die Wahl.
+
 ## 0.8.4
 
 - „Gestern“ stimmt jetzt: In der Bibliothek richtet sich „heute“ und „gestern“ nach dem Datum. Bisher stand bei einem Start gestern Abend am nächsten Morgen noch „heute“.
