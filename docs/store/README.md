@@ -81,6 +81,7 @@ Hinweise:
 |---|---|---|
 | `INTERNET` | App | Katalog laden, Spiele spielen |
 | `ACCESS_NETWORK_STATE` | App | Offline-Anzeige, Katalog nur online aktualisieren |
+| `VIBRATE` | App | Spiele dürfen das Handy vibrieren lassen. Android fragt dafür nicht nach |
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | WorkManager | tägliche Katalog-Aktualisierung im Hintergrund |
 
 Keine sensiblen Berechtigungen und keine Foreground-Services: Die von WorkManager mitgebrachte

@@ -3,6 +3,10 @@
 Eine neue Version entsteht, wenn `version.txt` eine neue Nummer bekommt. Der Abschnitt
 mit derselben Nummer wird zu den Release-Notizen auf GitHub.
 
+## 0.10.1
+
+- Spiele können jetzt auch in der App vibrieren, zum Beispiel Orbitalschrott. Bisher ging das nur im Browser. Android fragt dich dafür nichts. Ausschalten kannst du die Vibration in den Optionen des Spiels.
+
 ## 0.10.0
 
 - Bibliothek: Der Knopf neben der Sortierung wechselt jetzt auch hier zwischen Kacheln und Liste. In der Liste siehst du mehr Spiele auf einmal, mit Spielzeit, Erfolgen und Menü.
